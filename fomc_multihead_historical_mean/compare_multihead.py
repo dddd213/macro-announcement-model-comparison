@@ -1,7 +1,7 @@
 """Run next-day SPY forecasts with event graph attention and a causal mean feature.
 
 Usage: python compare_multihead.py daily.csv decisions.csv baseline_folder output_folder
-Requires NumPy and SciPy, plus compare.py and 일별_예측.csv from the original run.
+Requires NumPy and SciPy, plus compare.py and daily_predictions.csv from the original run.
 """
 import importlib.util
 import itertools
@@ -92,7 +92,11 @@ def main():
     mean = historical_mean(price)[origins]
     assert np.isfinite(mean).all()
     first = np.searchsorted(dates[origins+1],base.FIRST_TEST)
-    records = base.read_csv(baseline_dir/'일별_예측.csv')
+    predictions_path = baseline_dir / 'daily_predictions.csv'
+    archived_path = baseline_dir / '일별_예측.csv'
+    if not predictions_path.is_file() and archived_path.is_file():
+        predictions_path = archived_path
+    records = base.read_csv(predictions_path)
     assert len(records)==len(y)-first
     assert all(r['origin']==dates[t] and r['target']==dates[t+1] for r,t in zip(records,origins[first:]))
     assert np.allclose(y[first:],[float(r['actual_return_pct']) for r in records],atol=1e-12,rtol=0)
@@ -150,9 +154,9 @@ def main():
     for i,r in enumerate(records,first):
         for key in models:r[key]=pred[key][i]
         r['mean_attention_head_distance']=spread[i]
-    base.write(out/'일별_예측.csv',records)
-    base.write(out/'헤드별_회의가중치.csv',head_stats)
-    base.write(out/'학습_점검.csv',diagnostics)
+    base.write(out/'daily_predictions.csv',records)
+    base.write(out/'meeting_attention_by_head.csv',head_stats)
+    base.write(out/'training_diagnostics.csv',diagnostics)
     target = y[first:]
     event = events[origins[first:]]
     all_keys = ['past_mean_daily','expanding_mean','ols_spy_20days','ridge_market','ridge_with_bp',
@@ -165,7 +169,7 @@ def main():
         for scope,sub in [('all',np.ones(len(records),bool)),('fomc_next_close',event)]:
             metrics.append(dict(scope=scope,model=key,n=sub.sum(),mse_pct_squared=squared[key][sub].mean(),
                                 mae_pct=np.abs(err[sub]).mean()))
-    base.write(out/'표본외_오차.csv',metrics)
+    base.write(out/'out_of_sample_errors.csv',metrics)
     rng = np.random.default_rng(2026)
     length=base.REFIT
     starts=rng.integers(0,len(records)-length+1,(3000,int(np.ceil(len(records)/length))))
@@ -176,7 +180,7 @@ def main():
         limits=np.quantile(diff[idx].mean(axis=1),[.025,.975])
         intervals.append(dict(model='graph_ten_mean',comparison=key,mean_mse_difference=diff.mean(),
                               interval_low=limits[0],interval_high=limits[1]))
-    base.write(out/'모형간_오차차이.csv',intervals)
+    base.write(out/'model_error_differences.csv',intervals)
     print('Finished',len(records),'forecasts and',event.sum(),'announcement origins',flush=True)
 
 if __name__=='__main__':

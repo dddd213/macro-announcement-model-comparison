@@ -17,11 +17,11 @@ graph_ten_mean / graph_ten  금리 변화폭을 사용하는 10헤드 그래프,
 graph_one_mean / graph_bp  같은 금리 정보를 쓰는 1헤드 그래프, 평균 포함 / 제외. graph_bp는 앞선 실험 결과다.
 past_mean_daily / expanding_mean  당일까지의 과거 평균을 매일 갱신한 기준 / 기존 실험에서 학습 표본 평균을 40거래일마다 갱신한 기준.
 ols_spy_20days  최근 SPY 일간 수익률 20개를 사용하는 OLS. ols_with_bp와 ridge_with_bp는 시장 변수와 회의별 금리 특성을 쓰는 OLS와 Ridge, ridge_market은 시장 변수로만 적합한 Ridge다.
-표본외_오차.csv에는 전체와 발표 후 표본의 MSE·MAE가 있다. MSE의 단위는 (%포인트)²이고 작을수록 좋다. 일별_예측.csv의 origin은 예측 시점, target은 수익률이 확정되는 날짜다. 표본외_오차.csv에 들어간 예측은 모두 같은 날짜에서 비교했다. 모형간_오차차이.csv는 전체 기간에 '10헤드+평균'의 제곱오차에서 비교 모형의 제곱오차를 뺀 뒤, 40거래일 이동 블록으로 짝지어 3,000번 재표집한 95% 구간이다.
-헤드별_회의가중치.csv의 latest_event부터 fourth_event까지는 최신순 네 회의에 대한 각 헤드의 평균 가중치다. 미래 자료로 학습하지 않은 해당 평가 구간의 일별 가중치를 평균했다. 학습_점검.csv에는 구간별 결과가 있다. mean_pairwise_attention_distance는 같은 날 서로 다른 두 헤드가 네 회의에 준 가중치 간 총변동거리의 평균이다. 0이면 두 분포가 같다.
+out_of_sample_errors.csv에는 전체와 발표 후 표본의 MSE·MAE가 있다. MSE의 단위는 (%포인트)²이고 작을수록 좋다. daily_predictions.csv의 origin은 예측 시점, target은 수익률이 확정되는 날짜다. out_of_sample_errors.csv에 들어간 예측은 모두 같은 날짜에서 비교했다. model_error_differences.csv는 전체 기간에 '10헤드+평균'의 제곱오차에서 비교 모형의 제곱오차를 뺀 뒤, 40거래일 이동 블록으로 짝지어 3,000번 재표집한 95% 구간이다.
+meeting_attention_by_head.csv의 latest_event부터 fourth_event까지는 최신순 네 회의에 대한 각 헤드의 평균 가중치다. 미래 자료로 학습하지 않은 해당 평가 구간의 일별 가중치를 평균했다. training_diagnostics.csv에는 구간별 결과가 있다. mean_pairwise_attention_distance는 같은 날 서로 다른 두 헤드가 네 회의에 준 가중치 간 총변동거리의 평균이다. 0이면 두 분포가 같다.
 
 재현
-Python 환경에 NumPy와 SciPy가 필요하다. compare_multihead.py에 다음 네 가지 경로를 순서대로 전달한다. 완전관측 일별 CSV, fomc_event_macro.csv, 기존 1헤드 실험 폴더(compare.py와 일별_예측.csv 포함), 새 결과 폴더. 기존 폴더와 구분되는 위치에 출력한다.
+Python 환경에 NumPy와 SciPy가 필요하다. compare_multihead.py에 다음 네 가지 경로를 순서대로 전달한다. 완전관측 일별 CSV, fomc_event_macro.csv, 기존 1헤드 실험 폴더(compare.py와 daily_predictions.csv 포함), 새 결과 폴더. 기존 폴더와 구분되는 위치에 출력한다.
 
 요약 결과
 2021년 이후 전체 MSE는 매일 갱신한 평균 1.100503, 20일 OLS 1.170101, 1헤드+평균 1.370338, 10헤드 1.375909, 10헤드+평균 1.371237이다. 10헤드 모델에서 평균 특성 추가에 따른 차이(추가 후 − 이전)는 −0.004672, 95% 이동블록 구간은 [−0.032786, 0.020800]이다. 평균 특성 추가 후에도 단순 평균 기준보다 전체 MSE가 24.6% 크다.

@@ -7,9 +7,23 @@ import numpy as np
 
 SEEDS=(2026,2027,2028)
 SEGMENTS=('total','night','day')
+ARCHIVED_RESULT_NAMES = {
+    'daily_predictions.csv': '일별_예측.csv',
+    'actual_returns.csv': '실제수익률.csv',
+    'performance_by_segment.csv': '구간별_성능.csv',
+    'paired_error_differences.csv': '짝지은_오차차이.csv',
+    'residual_correction_coefficients.csv': '단순보정_구간별계수.csv',
+}
 
 def read(p):
     with p.open(encoding='utf-8-sig',newline='') as f:return list(csv.DictReader(f))
+
+def read_result(folder, name):
+    path = folder / name
+    archived_path = folder / ARCHIVED_RESULT_NAMES[name]
+    if not path.is_file() and archived_path.is_file():
+        path = archived_path
+    return read(path)
 
 def write(p,rows):
     with p.open('w',encoding='utf-8-sig',newline='') as f:
@@ -47,9 +61,10 @@ def main():
     ap=argparse.ArgumentParser()
     for k in ('baseline','joined','root'):ap.add_argument(k,type=Path)
     args=ap.parse_args();p=args.root
-    real=read(p/'실제수익률.csv')
+    real=read_result(p, 'actual_returns.csv')
     cal=[r for r in real if '2018'<=r['target']<'2021'];test=[r for r in real if r['target']>='2021']
-    before=read(args.baseline/'일별_예측.csv');assert [r['target'] for r in before]==[r['target'] for r in test]
+    before=read_result(args.baseline, 'daily_predictions.csv')
+    assert [r['target'] for r in before]==[r['target'] for r in test]
     bars=read(args.joined);bar_bydate={r['date']:r for r in bars}
     predictions={s:{} for s in SEGMENTS}
     seed_predictions={};seed_summary=[]
@@ -90,7 +105,7 @@ def main():
                     last_event_target=stack[indices[-1]]['target'],effective_events=len(indices),
                     **{f'beta_{s}_return_pp_per_bp':float(v) for s,v in zip(SEGMENTS,coef)}))
     assert np.array_equal(adjusted[~event],base[~event])
-    write(p/'단순보정_구간별계수.csv',coefs)
+    write(p/'residual_correction_coefficients.csv',coefs)
     ols,means=rolling_ols_and_means(bars,before)
     for k,s in enumerate(SEGMENTS):
         pred=predictions[s];pred['A_plus_beta_MP1']=adjusted[:,k]
@@ -107,7 +122,7 @@ def main():
             rec['actual_'+s]=actual[s][i]
             for k,v in predictions[s].items(): rec[k+'_'+s]=v[i]
         perday.append(rec)
-    write(p/'일별_예측.csv',perday)
+    write(p/'daily_predictions.csv',perday)
     stats=[];intervals=[];rng=np.random.default_rng(2026)
     for scope,idx,block in [('all',np.arange(len(test)),40),('fomc_next_close',np.flatnonzero(event),4)]:
         n=len(idx);starts=rng.integers(0,n-block+1,(3000,int(np.ceil(n/block))))
@@ -130,7 +145,7 @@ def main():
                 lo,hi=np.quantile(diff[bs].mean(1),[.025,.975])
                 intervals.append(dict(scope=scope,segment=s,model=name,comparison=control,
                                      difference=diff.mean(),interval_low=lo,interval_high=hi))
-    write(p/'구간별_성능.csv',stats);write(p/'짝지은_오차차이.csv',intervals)
-    write(p/'초기값별_성능.csv',seed_summary)
+    write(p/'performance_by_segment.csv',stats);write(p/'paired_error_differences.csv',intervals)
+    write(p/'performance_by_seed.csv',seed_summary)
     print('Scored',len(perday),'paired days and',int(event.sum()),'post-announcement sessions.')
 if __name__=='__main__':main()

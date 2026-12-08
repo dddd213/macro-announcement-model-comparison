@@ -141,13 +141,13 @@ def main():
     assert np.isfinite(pred).all()
     rows=[{'origin':dates[t],'target':target_dates[i],'fomc_at_origin':int(events[t]),
            'actual_return_pct':y[i],**dict(zip(MODELS,pred[i]))} for i,t in enumerate(origins)]
-    write(out/'일별_예측.csv',rows)
+    write(out/'daily_predictions.csv',rows)
     stats=[]
     for scope,idx in [('all',np.ones(len(y),bool)),('close_after_announcement_to_next_close',events[origins])]:
         for j,model in enumerate(MODELS):
             err=pred[idx,j]-y[idx]
             stats.append({'scope':scope,'model':model,'n':len(err),'mse_pct_squared':np.mean(err**2),'mae_pct':np.abs(err).mean()})
-    write(out/'표본외_오차.csv',stats)
+    write(out/'out_of_sample_errors.csv',stats)
     for row in stats:print(row)
     # Paired, moving-block bootstrap over the chronological series; 40-session blocks.
     rng=np.random.default_rng(2026); n=len(y)
@@ -158,7 +158,7 @@ def main():
         diff=(pred[:,5]-y)**2-(pred[:,col]-y)**2
         lo,hi=np.quantile(diff[idx].mean(axis=1),[.025,.975])
         pairs.append({'graph_minus':MODELS[col],'mean_difference':diff.mean(),'interval_low':lo,'interval_high':hi})
-    write(out/'모형간_오차차이.csv',pairs)
+    write(out/'model_error_differences.csv',pairs)
     print(pairs)
 
 if __name__=='__main__':main()

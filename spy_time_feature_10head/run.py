@@ -186,13 +186,13 @@ def main():
             validation.append(dict(variant=variant,epoch=epoch,n=len(pv),mse=np.mean((pv-yv[val:start])**2)))
             print(f'validation {variant} epoch {epoch}/{EPOCH_CAP}',flush=True)
         del model,opt,win
-    write(o/'2020년_검증.csv',validation)
+    write(o/'validation_2020.csv',validation)
     avg=np.array([r['mse'] for r in validation]).reshape(2,EPOCH_CAP).mean(0)
     epochs=int(avg.argmin()+1)
     print('Selected shared epoch:',epochs,flush=True)
     windows,mean,std=normalized(raw,names,origins,start)
     histories=[];pred_cols={};maps=[];time_maps=[]
-    write(o/'입력_정규화.csv',[dict(feature=n,center=m,scale=s) for n,m,s in zip(names,mean,std)])
+    write(o/'input_scaling.csv',[dict(feature=n,center=m,scale=s) for n,m,s in zip(names,mean,std)])
     for seed in SEEDS:
         for variant in VARIANTS:
             model,opt,win,ids,spy=setup(seed,windows,names,variant,yv[:start].mean())
@@ -232,9 +232,9 @@ def main():
             torch.save(dict(state=model.state_dict(),feature_ids=ids,features=names,seed=seed,
                             lookback=T,heads=H,width=D,initial_epochs=epochs,last_model_label_cutoff=str(histories[-1]['last_known_target'])),
                        o/f'{variant}_{seed}.pt')
-    write(o/'예측구간.csv',histories)
-    write(o/'발표일_변수어텐션.csv',maps)
-    write(o/'발표일_SPY_시간어텐션.csv',time_maps)
+    write(o/'forecast_windows.csv',histories)
+    write(o/'announcement_day_feature_attention.csv',maps)
+    write(o/'announcement_day_spy_temporal_attention.csv',time_maps)
     for variant in VARIANTS:
         pred_cols[variant+'_ensemble']=np.mean([pred_cols[f'{variant}_{s}'].astype('float64') for s in SEEDS],axis=0)
     existing=['past_mean_daily','ols_spy_20days','ridge_with_bp','graph_ten_mean']
@@ -242,7 +242,7 @@ def main():
     for i,r in enumerate(prior):
         row={k:r[k] for k in ['origin','target','fomc_at_origin','actual_return_pct']+existing}
         row.update({k:float(p[i]) for k,p in pred_cols.items()});results.append(row)
-    write(o/'일별_예측.csv',results)
+    write(o/'daily_predictions.csv',results)
     errors={name:np.array([float(r[name]) for r in results])-yv[start:] for name in existing+list(pred_cols)}
     stats=[]; diffs=[]; rng=np.random.default_rng(2026)
     for scope,idx,block in [('all',np.arange(len(results)),40),('fomc_next_close',np.flatnonzero(flag[origins[start:]]),4)]:
@@ -255,8 +255,8 @@ def main():
             diff=errors['full61_ensemble'][idx]**2-errors[name][idx]**2
             lo,hi=np.quantile(diff[bs].mean(1),[.025,.975])
             diffs.append(dict(scope=scope,compared_to=name,mse_difference=diff.mean(),interval_lo=lo,interval_hi=hi))
-    write(o/'표본외_오차.csv',stats)
-    write(o/'오차차이.csv',diffs)
+    write(o/'out_of_sample_errors.csv',stats)
+    write(o/'error_differences.csv',diffs)
     print('Completed',len(results),'origins; shared initial epochs',epochs,flush=True)
 
 if __name__=='__main__':main()

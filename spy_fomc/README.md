@@ -29,7 +29,7 @@
 
 ## 열 이름과 단위 찾기
 
-[설명변수 사전](docs/feature_dictionary.csv)의 ‘논문기호’, ‘데이터열’, ‘계산방법과_가용시점’에서 선행연구 126개 항목을 확인할 수 있다. [공개자료 보완내역](docs/public_data_updates.csv)에는 자료를 보완하거나 대용지표를 만든 방법과 출처가 있다. [변수 산출방법](docs/선행연구_변수_산출방법.txt)과 [공개자료 보완 안내](docs/공개자료_보완_안내.txt)에는 기존 프로젝트의 원래 파일명이 나온다. 거래일 및 발표 예정일을 대조할 때는 [일정 출처](docs/announcement_calendar_sources.csv)를 참고한다.
+[설명변수 사전](docs/feature_dictionary.csv)의 ‘논문기호’, ‘데이터열’, ‘계산방법과_가용시점’에서 선행연구 126개 항목을 확인할 수 있다. [공개자료 보완내역](docs/public_data_updates.csv)에는 자료를 보완하거나 대용지표를 만든 방법과 출처가 있다. [변수 산출방법](docs/feature_calculation_methods.txt)과 [공개자료 보완 안내](docs/public_data_supplement_guide.txt)에는 기존 프로젝트의 원래 파일명이 나온다. 거래일 및 발표 예정일을 대조할 때는 [일정 출처](docs/announcement_calendar_sources.csv)를 참고한다.
 
 기본·전체·완전관측 파일의 날짜 열은 `미국 거래일`, 발표 충격 파일은 `date`, 회의별 금리 파일은 `event_date`이다. 회의별 파일을 일별 파일에 연결할 때는 날짜를 기준으로 왼쪽 결합하면 2,691거래일을 유지할 수 있다. `target_midpoint_change_bp`는 실제 목표금리 변경폭이며 `mp1_bp`와 `ois1y_bp`는 발표 전후 시장금리 변화다. 1bp는 0.01%포인트다. 발표일 전용 열에서 빈칸은 비발표일 등 관측값이 없는 날을 뜻한다. 수치 0은 관측된 변화가 0인 경우다.
 

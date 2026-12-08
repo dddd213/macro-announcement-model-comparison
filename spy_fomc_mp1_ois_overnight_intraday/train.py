@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import torch
 from torch import nn
+from evaluate import read_result
 
 VARIANTS=('A','B','C')
 SEEDS=(2026,2027,2028)
@@ -113,10 +114,10 @@ def main():
         truth.append(dict(origin=dates[t],target=dates[t+1],event=int(flags[t]),
                 total=float(targets['total'][i,0]),night=float(targets['parts'][i,0]),
                 day=float(targets['parts'][i,1]),mp1_bp=float(sw[i,0,-1])*5,ois1y_bp=float(sw[i,1,-1])*5))
-    base.write(args.output/'실제수익률.csv',truth)
+    base.write(args.output/'actual_returns.csv',truth)
     test=np.searchsorted(dates[orig+1],'2021-01-01')
     warm=np.searchsorted(dates[orig+1],'2018-01-01')
-    prior=base.read(args.baseline/'일별_예측.csv')
+    prior=read_result(args.baseline, 'daily_predictions.csv')
     assert len(prior)==len(orig)-test and [r['target'] for r in prior]==list(dates[orig[test:]+1])
     assert np.allclose([float(r['actual_return_pct']) for r in prior],targets['total'][test:,0],atol=1e-11,rtol=0)
     for stage,start,end,tasks in [
@@ -125,7 +126,7 @@ def main():
         base_window,mean,std=base.normalized(raw,names,orig,start)
         window=torch.cat([base_window,sw],dim=1)
         all_names=names+['mp1_statement_5bp','ois1y_statement_5bp']
-        base.write(args.output/f'{stage}_정규화.csv',[dict(feature=k,center=float(m),scale=float(s)) for k,m,s in zip(all_names,[*mean,0,0],[*std,1,1])])
+        base.write(args.output/f'{stage}_scaling.csv',[dict(feature=k,center=float(m),scale=float(s)) for k,m,s in zip(all_names,[*mean,0,0],[*std,1,1])])
         for task,var in tasks:
             for seed in SEEDS:
                 run_one(base,args,stage,task,var,seed,dates,orig,flags,targets,all_names,window,start,end)

@@ -13,6 +13,6 @@
 
 ## 이전 실험
 
-- 정례 FOMC 발표를 평가한 [초기 모형 비교](early_fomc.csv), [OLS·WLS 기준선](ols_wls_baselines.csv), [Ridge 잔차 보정](ridge_shocks.csv). 기준선 표는 [비교 코드](../SPY_FOMC_데이터셋/compare_baselines.py)로 계산했다.
+- 정례 FOMC 발표를 평가한 [초기 모형 비교](early_fomc.csv), [OLS·WLS 기준선](ols_wls_baselines.csv), [Ridge 잔차 보정](ridge_shocks.csv). 기준선 표는 [비교 코드](../spy_fomc/compare_baselines.py)로 계산했다.
 - 당일 발표 변수를 사용한 [OLS·LightGBM 조합 설정](ols_lightgbm_subset_setup.json), [WLS·Ridge 조합 설정](wls_ridge_subset_setup.json), [선정 조합 시험](ols_lightgbm_subset_test.csv), [모형별 후속 비교](same_day_model_followup.csv).
-- 20거래일 입력에서 PPI·근원 PCE·실업률·소매판매를 다룬 [중간 탐색 결과](exploratory_subset_scores.csv). [연구 기록](../SPY_FOMC_데이터셋/docs/FOMC_연구_정리.md)
+- 20거래일 입력에서 PPI·근원 PCE·실업률·소매판매를 다룬 [중간 탐색 결과](exploratory_subset_scores.csv). [연구 기록](../spy_fomc/docs/research_summary.md)

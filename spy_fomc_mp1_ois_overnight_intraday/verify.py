@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 import torch
 import train
-from evaluate import read,load_ensemble
+from evaluate import read, load_ensemble, read_result
 
 def main():
     ap=argparse.ArgumentParser()
@@ -16,7 +16,9 @@ def main():
     origw,_,_=base.normalized(raw,names,orig,cut)
     w=torch.cat([origw[-40:],newwins[-40:]],dim=1)
     bars={r['date']:r for r in read(a.joined)}
-    daily=read(a.out/'일별_예측.csv');prior=read(a.baseline/'일별_예측.csv');assert len(daily)==1432
+    daily=read_result(a.out, 'daily_predictions.csv')
+    prior=read_result(a.baseline, 'daily_predictions.csv')
+    assert len(daily)==1432
     meetings=[r for r in daily if r['event']=='1'];assert len(meetings)==45
     for row,old in zip(daily,prior):
         assert row['origin']==old['origin'] and row['target']==old['target']
@@ -26,7 +28,7 @@ def main():
         assert abs(d+n-float(row['actual_total']))<1e-12
         if row['event']=='0':
             assert all(float(row['A_'+s])==float(row['A_plus_beta_MP1_'+s]) for s in train.AXES['total']+train.AXES['parts'])
-    metrics=read(a.out/'구간별_성능.csv');assert len(metrics)==36
+    metrics=read_result(a.out, 'performance_by_segment.csv');assert len(metrics)==36
     for metric in metrics:
         obs=daily if metric['scope']=='all' else meetings
         seg=metric['segment']
@@ -35,7 +37,7 @@ def main():
         assert abs(sum(i*i for i in err)/len(err)-float(metric['mse']))<1e-11
         assert abs(sum(map(abs,err))/len(err)-float(metric['mae']))<1e-11
     lookup={(v['scope'],v['segment'],v['model']):float(v['mse']) for v in metrics}
-    for r in read(a.out/'짝지은_오차차이.csv'):
+    for r in read_result(a.out, 'paired_error_differences.csv'):
         d=lookup[r['scope'],r['segment'],r['model']]-lookup[r['scope'],r['segment'],r['comparison']]
         assert abs(d-float(r['difference']))<1e-11
     torch.set_num_threads(2)
@@ -53,7 +55,7 @@ def main():
             assert r['target']==daily[i-3]['target'] and info['label_cutoff']<r['target']
             assert np.allclose(preds[i],[float(r[k]) for k in train.AXES[task]],rtol=0,atol=3e-6)
     # Reconstruct coefficient estimates with explicit date selection for each refit.
-    alltruth=read(a.out/'실제수익률.csv')
+    alltruth=read_result(a.out, 'actual_returns.csv')
     cal=[r for r in alltruth if '2018'<=r['target']<'2021']
     pre_total,_=load_ensemble(a.out,'cal','total','A',cal);pre_parts,_=load_ensemble(a.out,'cal','parts','A',cal)
     history=[]
@@ -61,7 +63,7 @@ def main():
         if r['event']=='1':
             history.append((r['target'],float(bars[r['origin']]['mp1_bp']),
               np.array([float(r[k]) for k in ('total','night','day')])-np.r_[pre_total[i],pre_parts[i]]))
-    coefs=read(a.out/'단순보정_구간별계수.csv')
+    coefs=read_result(a.out, 'residual_correction_coefficients.csv')
     for b,c in enumerate(coefs):
         sample=daily[40*b:40*(b+1)]; days=[h[0] for h in history]
         assert len(days)==int(c['effective_events']) and max(days)<=sample[0]['origin']

@@ -13,14 +13,17 @@ fits/
 *.pt
 *.log
 /*/.fomc-pptx-build/
-/SPY_FOMC_데이터셋/outputs/
+/spy_fomc/outputs/
 
 # Input snapshots and day-level forecasts
-/SPY_FOMC_데이터셋/data/*.csv
-/SPY_FOMC_데이터셋/data/macro_alfred/
-/SPY_FOMC_데이터셋/data/macro_event_sources/
+/spy_fomc/data/*.csv
+/spy_fomc/data/macro_alfred/
+/spy_fomc/data/macro_event_sources/
 /SPY_VIX_*.csv
 /선행연구_설명변수/
+daily_predictions.csv
+actual_returns.csv
+adjusted_bars_and_surprises.csv
 일별_예측.csv
 실제수익률.csv
 발표지표_시가종가.csv
@@ -29,4 +32,4 @@ fits/
 /*.pdf
 /*.hwpx
 /기말프로젝트_최종보고서/
-/SPY_FOMC_데이터셋/docs/FOMC_5분_발표_대본.md
+/spy_fomc/docs/FOMC_5분_발표_대본.md

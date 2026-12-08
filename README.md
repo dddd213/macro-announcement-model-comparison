@@ -24,27 +24,27 @@ The table reports RMSE in percentage points for the same 116 announcement sessio
 
 **LightGBM and Conv1D–Transformer both had lower test RMSE than OLS on announcement sessions when all three models received the same release inputs.** This held for both the full release history and the validation-selected subset. With the selected subset, the Bonferroni-adjusted p-values against OLS were 0.0342 for LightGBM and 0.0123 for Conv1D–Transformer. Conv1D–Transformer had the lowest observed RMSE, and its paired difference from LightGBM was inconclusive. [Paired RMSE comparisons](results/paired_tests.csv)
 
-Adding the validation-selected releases to Conv1D–Transformer raised its test RMSE from 0.8223 to 0.8308 percentage points. The paired 95% interval for the difference spanned −0.0081 to +0.0248 percentage points. The earlier comparison on 13 regular FOMC sessions was also inconclusive. The test period had already been used in earlier experiments, so the findings remain exploratory. [Earlier experiments in Korean](SPY_FOMC_데이터셋/docs/FOMC_연구_정리.md)
+Adding the validation-selected releases to Conv1D–Transformer raised its test RMSE from 0.8223 to 0.8308 percentage points. The paired 95% interval for the difference spanned −0.0081 to +0.0248 percentage points. The earlier comparison on 13 regular FOMC sessions was also inconclusive. The test period had already been used in earlier experiments, so the findings remain exploratory. [Earlier experiments in Korean](spy_fomc/docs/research_summary.md)
 
 ## Repository layout
 
 | Location | Contents |
 | --- | --- |
-| [Modeling and data pipeline](SPY_FOMC_데이터셋) | Data preparation, model training, release subset search, and paired tests |
+| [Modeling and data pipeline](spy_fomc) | Data preparation, model training, release subset search, and paired tests |
 | [Results](results) | Summary tables and experiment settings |
-| [Rate-change graph](FOMC_금리변화폭_그래프_예비실험), [Ten-head model with historical mean](FOMC_10헤드_과거평균_실험), [Announcement-day residual attention](FOMC_발표일_잔차어텐션_실험) | Preliminary FOMC model comparisons |
-| [Time and feature attention](SPY_시간축_변수축_10헤드_실험), [Historical mean ablation](SPY_시간축_변수축_10헤드_과거평균제외), [MP1 and OIS return decomposition](SPY_FOMC_MP1_OIS_야간장중_실험) | Attention architecture comparisons and overnight and intraday return experiments |
+| [Rate-change graph](fomc_rate_change_graph), [Ten-head model with historical mean](fomc_multihead_historical_mean), [Announcement-day residual attention](fomc_announcement_residual_attention) | Preliminary FOMC model comparisons |
+| [Time and feature attention](spy_time_feature_10head), [Historical mean ablation](spy_time_feature_10head_no_mean), [MP1 and OIS return decomposition](spy_fomc_mp1_ois_overnight_intraday) | Attention architecture comparisons and overnight and intraday return experiments |
 
 ## Reproduction
 
-Run the commands below from the repository root with Python 3.12. Place the three archived input CSVs in `SPY_FOMC_데이터셋/data/`. The local archive contains the vendor price inputs and daily predictions. The repository includes the aggregate results. [Input files and sources](SPY_FOMC_데이터셋/data/README.md)
+Run the commands below from the repository root with Python 3.12. Place the three archived input CSVs in `spy_fomc/data/`. The local archive contains the vendor price inputs and daily predictions. The repository includes the aggregate results. [Input files and sources](spy_fomc/data/README.md)
 
 ```sh
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r SPY_FOMC_데이터셋/requirements.txt
+python -m pip install -r spy_fomc/requirements.txt
 
-cd SPY_FOMC_데이터셋
+cd spy_fomc
 python run_model_comparison.py --output-dir runs/reproduction-common
 python run_attention_subset_search.py --output-dir runs/reproduction-subsets
 python run_model_significance.py \
@@ -53,4 +53,4 @@ python run_model_significance.py \
 
 On macOS, LightGBM may require an OpenMP runtime. [LightGBM installation guide](https://lightgbm.readthedocs.io/en/stable/Installation-Guide.html)
 
-To reproduce the paired tests for the earlier FOMC comparison, pass `--early-predictions` to `run_model_significance.py` with the path to that run's `fixed_predictions.csv`. [Earlier experiment instructions](SPY_FOMC_데이터셋/README.md)
+To reproduce the paired tests for the earlier FOMC comparison, pass `--early-predictions` to `run_model_significance.py` with the path to that run's `fixed_predictions.csv`. [Earlier experiment instructions](spy_fomc/README.md)

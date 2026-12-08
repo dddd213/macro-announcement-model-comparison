@@ -85,7 +85,7 @@ def main():
         traj.append({k:r[k] for k in ['origin','target','fomc_at_origin','actual_return_pct',
                                       'past_mean_daily','ols_spy_20days','graph_ten_mean']}
                     |dict(event_memory_no_bp=pred[i,0],event_memory_bp=pred[i,1]))
-    write(out/'일별_예측.csv',traj);write(out/'구간별_계수.csv',fits)
+    write(out/'daily_predictions.csv',traj);write(out/'coefficients_by_period.csv',fits)
     y=next_r[origins]; mask=flag[origins]
     all_models=list(traj[0])[4:]
     stats=[]; diffrows=[]
@@ -102,7 +102,7 @@ def main():
             delta=risk['event_memory_bp']-risk[name]
             lo,hi=np.quantile(delta[samples].mean(axis=1),[.025,.975])
             diffrows.append(dict(scope=label,comparison=name,mse_difference=delta.mean(),interval_lo=lo,interval_hi=hi))
-    write(out/'모형별_오차.csv',stats);write(out/'오차차이.csv',diffrows)
+    write(out/'errors_by_model.csv',stats);write(out/'error_differences.csv',diffrows)
 
 if __name__=='__main__':
     main()
