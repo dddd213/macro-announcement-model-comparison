@@ -1,0 +1,63 @@
+{
+  "source_sha256": {
+    "spy_macro_event_panel.csv": "3f763d8200c90759b59705b00815d8ff277cee7c54fb1ebf6e5b1d59bf7569d3",
+    "spy_daily_complete.csv": "93438fa81824d4db7ac47c208942daee97df076b795ef0edb7ece7c34c1ccba7",
+    "fomc_daily_surprises.csv": "27dfd8eccf3ec0f52d3de1c8a9b32abed05dfbb3e37923db352f6b271a175bfd"
+  },
+  "bit_order": [
+    "fomc_mp1_ois",
+    "headline_cpi_yoy_pct",
+    "ppi_final_demand_mom_pct",
+    "core_pce_mom_pct",
+    "nonfarm_payroll_change_thousands",
+    "unemployment_rate_pct",
+    "industrial_production_mom_pct",
+    "retail_sales_mom_pct"
+  ],
+  "combinations": 256,
+  "lookback": 20,
+  "architecture": {
+    "width": 16,
+    "heads": 4,
+    "embedding": 16,
+    "dropout": 0.1,
+    "channels": 22
+  },
+  "training_end": "2022-12-31",
+  "validation_end": "2024-12-31",
+  "validation_release_n": 134,
+  "test_release_n": 116,
+  "screen_seed": 2026,
+  "screen_epochs": 3,
+  "refine_seeds": [
+    2026,
+    2027,
+    2028
+  ],
+  "refine_epochs": 15,
+  "shortlist": 6,
+  "threads_per_worker": 1,
+  "prior_mask": 172,
+  "selection": "validation release RMSE; ties prefer fewer groups, then smaller mask",
+  "test_dates_previously_examined": true,
+  "refined_masks": [
+    0,
+    255,
+    172,
+    244,
+    228,
+    240,
+    224,
+    212,
+    208
+  ],
+  "best_screen_mask": 244,
+  "best_refined_mask": 224,
+  "selected_subset_mask": 224,
+  "test_masks": [
+    0,
+    255,
+    172,
+    224
+  ]
+}

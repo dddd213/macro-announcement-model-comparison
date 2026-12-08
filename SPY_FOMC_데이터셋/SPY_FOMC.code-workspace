@@ -1,0 +1,14 @@
+{
+  "folders": [
+    {
+      "name": "SPY · FOMC 데이터셋",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "files.encoding": "utf8",
+    "files.autoGuessEncoding": true,
+    "editor.wordWrap": "off",
+    "workbench.editor.enablePreview": false
+  }
+}

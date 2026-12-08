@@ -1,0 +1,153 @@
+{
+  "date_range": [
+    "2016-01-04",
+    "2026-09-16"
+  ],
+  "market_features": [
+    "spy_logret_1d",
+    "spy_logret_21d",
+    "russell_logret",
+    "vix_prev_close_points",
+    "us_equity_abnormal_share_volume_lag0_proxy",
+    "huh_tms"
+  ],
+  "target": "100 * log(adjusted_close[t+1] / adjusted_close[t])",
+  "macro_date_definition": "first ALFRED vintage with a finite observation; date, not intraday timestamp",
+  "nontrading_release_rule": "retain in event ledger and leave forecast_date and target_date blank",
+  "bond_availability": "latest Treasury quote whose observation date is strictly before forecast_date",
+  "bond_history_revision_policy": "downloaded public historical Treasury curve, not vintage archives",
+  "bond_source": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates",
+  "release_sources": {
+    "cpi": "https://www.bls.gov/bls/news-release/cpi.htm",
+    "ppi": "https://www.bls.gov/bls/news-release/ppi.htm",
+    "pce": "https://www.bea.gov/news/schedule/full",
+    "employment": "https://www.bls.gov/bls/news-release/empsit.htm",
+    "industrial_production": "https://www.federalreserve.gov/releases/g17/default.htm",
+    "retail_sales": "https://www.census.gov/retail/release_schedule.html"
+  },
+  "series": {
+    "CPIAUCSL": {
+      "group": "cpi",
+      "series": "CPIAUCSL",
+      "column": "headline_cpi_mom_pct",
+      "transform": "growth",
+      "months": 1,
+      "unit": "percent",
+      "archive": "https://alfred.stlouisfed.org/series/downloaddata?seid=CPIAUCSL",
+      "sha256": "0ca19cd72f0ad34bc338f24e8c85a2d0e6f4be0378d4c9c0c8e42dbb8c140610"
+    },
+    "CPILFESL": {
+      "group": "cpi",
+      "series": "CPILFESL",
+      "column": "core_cpi_mom_pct",
+      "transform": "growth",
+      "months": 1,
+      "unit": "percent",
+      "archive": "https://alfred.stlouisfed.org/series/downloaddata?seid=CPILFESL",
+      "sha256": "45502defdb7a021f5f30cd6d5376af8494fd983d40dd2f205e6c6b344a73886d"
+    },
+    "CPIAUCNS": {
+      "group": "cpi",
+      "series": "CPIAUCNS",
+      "column": "headline_cpi_yoy_pct",
+      "transform": "growth",
+      "months": 12,
+      "unit": "percent",
+      "archive": "https://alfred.stlouisfed.org/series/downloaddata?seid=CPIAUCNS",
+      "sha256": "4fe3dd101e86513e6860fb39c2f041aec277c125123e1eed4fd0bcb4852f364d"
+    },
+    "PPIFIS": {
+      "group": "ppi",
+      "series": "PPIFIS",
+      "column": "ppi_final_demand_mom_pct",
+      "transform": "growth",
+      "months": 1,
+      "unit": "percent",
+      "archive": "https://alfred.stlouisfed.org/series/downloaddata?seid=PPIFIS",
+      "sha256": "b1fb704ed3e249403b312e297861bc8ac2c92c62134e8aa08c00ca03716c2a5c"
+    },
+    "PCEPILFE": {
+      "group": "pce",
+      "series": "PCEPILFE",
+      "column": "core_pce_mom_pct",
+      "transform": "growth",
+      "months": 1,
+      "unit": "percent",
+      "archive": "https://alfred.stlouisfed.org/series/downloaddata?seid=PCEPILFE",
+      "sha256": "844ac927ec5c05d911c955f53df767f7ebb49576aaa0ca209515edc5245cf69f"
+    },
+    "PAYEMS": {
+      "group": "employment",
+      "series": "PAYEMS",
+      "column": "nonfarm_payroll_change_thousands",
+      "transform": "difference",
+      "months": 1,
+      "unit": "thousand persons",
+      "archive": "https://alfred.stlouisfed.org/series/downloaddata?seid=PAYEMS",
+      "sha256": "11c0c766f4c97f6b4ecd0cad9dde8ae8d2f786063381392cf8f9d4d677309cfa"
+    },
+    "UNRATE": {
+      "group": "employment",
+      "series": "UNRATE",
+      "column": "unemployment_rate_pct",
+      "transform": "level",
+      "months": 0,
+      "unit": "percent",
+      "archive": "https://alfred.stlouisfed.org/series/downloaddata?seid=UNRATE",
+      "sha256": "ad97b7b6b2c56f910574509f4ebc5d8ca8200cd56ab58c10fb8f0a310afaf2c0"
+    },
+    "INDPRO": {
+      "group": "industrial_production",
+      "series": "INDPRO",
+      "column": "industrial_production_mom_pct",
+      "transform": "growth",
+      "months": 1,
+      "unit": "percent",
+      "archive": "https://alfred.stlouisfed.org/series/downloaddata?seid=INDPRO",
+      "sha256": "73725d9d4f7dd0862610f97279359c3475129c03d9706c457e657a5e930393d6"
+    },
+    "RSAFS": {
+      "group": "retail_sales",
+      "series": "RSAFS",
+      "column": "retail_sales_mom_pct",
+      "transform": "growth",
+      "months": 1,
+      "unit": "percent",
+      "archive": "https://alfred.stlouisfed.org/series/downloaddata?seid=RSAFS",
+      "sha256": "8faa0eafd22fc64f0ea2e87c82f8c1a56686c208f09c6a53fdabe6988bb6e491"
+    }
+  },
+  "treasury_csv_sha256": "efc0387153fce36512e255e1969cfdc8bc0d429b174e1656440ef79d5ad7d0a2",
+  "coverage": {
+    "cpi": {
+      "release_days_in_date_range": 128,
+      "release_sessions_with_target": 126,
+      "walk_forward_2020_onward": 79
+    },
+    "ppi": {
+      "release_days_in_date_range": 128,
+      "release_sessions_with_target": 128,
+      "walk_forward_2020_onward": 80
+    },
+    "pce": {
+      "release_days_in_date_range": 126,
+      "release_sessions_with_target": 125,
+      "walk_forward_2020_onward": 78
+    },
+    "employment": {
+      "release_days_in_date_range": 128,
+      "release_sessions_with_target": 125,
+      "walk_forward_2020_onward": 77
+    },
+    "industrial_production": {
+      "release_days_in_date_range": 127,
+      "release_sessions_with_target": 126,
+      "walk_forward_2020_onward": 78
+    },
+    "retail_sales": {
+      "release_days_in_date_range": 129,
+      "release_sessions_with_target": 127,
+      "walk_forward_2020_onward": 80
+    }
+  }
+}

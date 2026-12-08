@@ -1,0 +1,32 @@
+# Local Python and editor state
+.DS_Store
+.venv
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.env.*
+
+# Generated training and presentation files
+runs/
+fits/
+*.pt
+*.log
+/*/.fomc-pptx-build/
+/SPY_FOMC_데이터셋/outputs/
+
+# Input snapshots and day-level forecasts
+/SPY_FOMC_데이터셋/data/*.csv
+/SPY_FOMC_데이터셋/data/macro_alfred/
+/SPY_FOMC_데이터셋/data/macro_event_sources/
+/SPY_VIX_*.csv
+/선행연구_설명변수/
+일별_예측.csv
+실제수익률.csv
+발표지표_시가종가.csv
+
+# Course submissions and local presentation drafts
+/*.pdf
+/*.hwpx
+/기말프로젝트_최종보고서/
+/SPY_FOMC_데이터셋/docs/FOMC_5분_발표_대본.md

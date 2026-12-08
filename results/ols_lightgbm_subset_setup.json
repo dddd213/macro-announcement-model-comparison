@@ -1,0 +1,87 @@
+{
+  "source_sha256": "3f763d8200c90759b59705b00815d8ff277cee7c54fb1ebf6e5b1d59bf7569d3",
+  "excluded_features": [
+    "headline_cpi_mom_pct",
+    "core_cpi_mom_pct"
+  ],
+  "bit_order": [
+    "fomc_mp1_ois",
+    "headline_cpi_yoy_pct",
+    "ppi_final_demand_mom_pct",
+    "core_pce_mom_pct",
+    "nonfarm_payroll_change_thousands",
+    "unemployment_rate_pct",
+    "industrial_production_mom_pct",
+    "retail_sales_mom_pct"
+  ],
+  "n_combinations_per_model": 256,
+  "evaluation": "pooled forecasts on identical dates with any of the eight releases",
+  "validation": [
+    {
+      "year": 2020,
+      "training_n": 946,
+      "n": 253,
+      "release_n": 67
+    },
+    {
+      "year": 2021,
+      "training_n": 1199,
+      "n": 252,
+      "release_n": 67
+    },
+    {
+      "year": 2022,
+      "training_n": 1451,
+      "n": 251,
+      "release_n": 70
+    },
+    {
+      "year": 2023,
+      "training_n": 1702,
+      "n": 250,
+      "release_n": 66
+    },
+    {
+      "year": 2024,
+      "training_n": 1952,
+      "n": 252,
+      "release_n": 68
+    }
+  ],
+  "test": {
+    "target_first": "2025-01-02",
+    "target_last": "2026-09-16",
+    "training_n": 2204,
+    "n": 427,
+    "release_n": 116
+  },
+  "selected": {
+    "ols": {
+      "best_release_mae": 129,
+      "best_release_oos_r2": 129,
+      "drop_one": 239,
+      "drop_two": 237
+    },
+    "lightgbm": {
+      "best_release_mae": 88,
+      "best_release_oos_r2": 172,
+      "drop_one": 223,
+      "drop_two": 95
+    }
+  },
+  "tree_parameters": {
+    "objective": "regression_l1",
+    "num_leaves": 4,
+    "max_depth": 3,
+    "min_data_in_leaf": 40,
+    "learning_rate": 0.03,
+    "num_threads": 1,
+    "seed": 2026,
+    "deterministic": true,
+    "force_col_wise": true,
+    "use_missing": true,
+    "zero_as_missing": false,
+    "verbosity": -1
+  },
+  "tree_rounds": 120
+}

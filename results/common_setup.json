@@ -1,0 +1,197 @@
+{
+  "source_sha256": "3f763d8200c90759b59705b00815d8ff277cee7c54fb1ebf6e5b1d59bf7569d3",
+  "target": "next trading day close-to-close SPY log return, percent",
+  "lookback": 20,
+  "train_end": "2022-12-31",
+  "validation_end": "2024-12-31",
+  "test_dates_previously_examined": true,
+  "training_loss": "squared_error",
+  "primary_metric": "test_release_rmse_pct",
+  "movement_cutoff_pct": 1.0,
+  "market_features": [
+    "spy_logret_1d",
+    "spy_logret_21d",
+    "russell_logret",
+    "vix_prev_close_points",
+    "us_equity_abnormal_share_volume_lag0_proxy",
+    "huh_tms"
+  ],
+  "release_blocks": [
+    "fomc_mp1_ois",
+    "headline_cpi_yoy_pct",
+    "ppi_final_demand_mom_pct",
+    "core_pce_mom_pct",
+    "nonfarm_payroll_change_thousands",
+    "unemployment_rate_pct",
+    "industrial_production_mom_pct",
+    "retail_sales_mom_pct"
+  ],
+  "daily_channels": [
+    "spy_logret_1d",
+    "spy_logret_21d",
+    "russell_logret",
+    "vix_prev_close_points",
+    "us_equity_abnormal_share_volume_lag0_proxy",
+    "huh_tms",
+    "fomc_flag",
+    "mp1_bp",
+    "ois1y_bp",
+    "cpi_flag",
+    "headline_cpi_yoy_pct",
+    "ppi_flag",
+    "ppi_final_demand_mom_pct",
+    "pce_flag",
+    "core_pce_mom_pct",
+    "employment_flag",
+    "nonfarm_payroll_change_thousands",
+    "unemployment_rate_pct",
+    "industrial_production_flag",
+    "industrial_production_mom_pct",
+    "retail_sales_flag",
+    "retail_sales_mom_pct"
+  ],
+  "standardization": {
+    "mean": [
+      0.0004247427726313379,
+      0.009090514808648932,
+      0.00022944302615088023,
+      19.07250425894378,
+      0.03620871136025338,
+      0.011488415672913118,
+      0.031232254400908575,
+      -0.0010298935461022648,
+      0.004085746734809691,
+      0.04656445201590006,
+      0.14162276390051712,
+      0.04770017035775128,
+      0.013297488916265915,
+      0.04713231118682567,
+      0.009237732348088307,
+      0.04713231118682567,
+      5.095400340715503,
+      0.2286201022146507,
+      0.04713231118682567,
+      0.0069402202540458586,
+      0.04713231118682567,
+      0.019623924914509934
+    ],
+    "scale": [
+      0.011812216544313624,
+      0.050220952765715234,
+      0.01542328085153196,
+      8.230909709662656,
+      0.21341440070638407,
+      0.0069670312966042675,
+      0.1739448208080556,
+      0.29635412515259113,
+      0.48684321242873474,
+      0.2107040669383418,
+      0.8277446115424999,
+      0.2131310960549706,
+      0.1094446781650653,
+      0.2119218167839581,
+      0.0548417191593918,
+      0.21192181678395822,
+      512.4843089647803,
+      1.115244005520911,
+      0.21192181678395836,
+      0.36492568645635054,
+      0.21192181678395827,
+      0.7154126533704939
+    ]
+  },
+  "active_tabular_features": {
+    "market_only": 120,
+    "release_flags": 260,
+    "current_release": 136,
+    "all_releases": 440
+  },
+  "attention": {
+    "architecture": {
+      "width": 16,
+      "heads": 4,
+      "embedding": 16,
+      "dropout": 0.1,
+      "lookback": 20,
+      "channels": 22
+    },
+    "fits": [
+      {
+        "feature_set": "market_only",
+        "seed": 2026,
+        "best_epoch": 5,
+        "validation_release_rmse_pct": 0.8334997456519723
+      },
+      {
+        "feature_set": "market_only",
+        "seed": 2027,
+        "best_epoch": 14,
+        "validation_release_rmse_pct": 0.8240711824860669
+      },
+      {
+        "feature_set": "market_only",
+        "seed": 2028,
+        "best_epoch": 10,
+        "validation_release_rmse_pct": 0.833796638809782
+      },
+      {
+        "feature_set": "release_flags",
+        "seed": 2026,
+        "best_epoch": 2,
+        "validation_release_rmse_pct": 0.8284103872846579
+      },
+      {
+        "feature_set": "release_flags",
+        "seed": 2027,
+        "best_epoch": 4,
+        "validation_release_rmse_pct": 0.8313752856522748
+      },
+      {
+        "feature_set": "release_flags",
+        "seed": 2028,
+        "best_epoch": 1,
+        "validation_release_rmse_pct": 0.836098482624692
+      },
+      {
+        "feature_set": "current_release",
+        "seed": 2026,
+        "best_epoch": 5,
+        "validation_release_rmse_pct": 0.8375186487719851
+      },
+      {
+        "feature_set": "current_release",
+        "seed": 2027,
+        "best_epoch": 5,
+        "validation_release_rmse_pct": 0.8163060068068956
+      },
+      {
+        "feature_set": "current_release",
+        "seed": 2028,
+        "best_epoch": 5,
+        "validation_release_rmse_pct": 0.8391681511222572
+      },
+      {
+        "feature_set": "all_releases",
+        "seed": 2026,
+        "best_epoch": 6,
+        "validation_release_rmse_pct": 0.835177505063972
+      },
+      {
+        "feature_set": "all_releases",
+        "seed": 2027,
+        "best_epoch": 5,
+        "validation_release_rmse_pct": 0.816996631666068
+      },
+      {
+        "feature_set": "all_releases",
+        "seed": 2028,
+        "best_epoch": 5,
+        "validation_release_rmse_pct": 0.8355335118890092
+      }
+    ],
+    "max_epochs": 15,
+    "patience": 4,
+    "threads": 2,
+    "metrics_aggregated_as": "mean_across_seeds"
+  }
+}
