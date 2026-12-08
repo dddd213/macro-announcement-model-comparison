@@ -1,12 +1,12 @@
-# Comparing Models for Next-Day SPY Return Forecasting
+# Model Comparison on Macroeconomic Announcement Days
 
-**How do OLS, LightGBM, and Conv1D–Transformer compare when they receive the same market and macroeconomic information?** The project compares all three models using identical 20-session input windows and the same evaluation dates. A secondary question is whether adding Federal Open Market Committee (FOMC) and other macroeconomic release information improves forecasts over market data alone.
+**Do OLS, LightGBM, and Conv1D–Transformer differ significantly in test error on U.S. macroeconomic announcement days when given the same inputs?** The study compares the three models using identical 20-session input windows and paired evaluation dates. It also measures how adding announcement information affects each model's error relative to its own market-only baseline.
 
 ## Study design
 
-Each forecast starts at the U.S. market close and targets the SPY log return through the next trading day's adjusted close. The source data cover 2,691 U.S. trading sessions from January 4, 2016, through September 16, 2026. Models were trained through 2022, validated on 2023–2024, and tested on 427 target dates from January 2025 through September 2026. Of those forecasts, 116 started on a session with at least one tracked announcement.
+The next-session SPY log return served as the common evaluation target. We computed it from adjusted closing prices on the forecast date and the next U.S. trading day. The source data cover 2,691 U.S. trading sessions from January 4, 2016, through September 16, 2026. Models were trained through 2022, validated on 2023–2024, and tested on 427 target dates from January 2025 through September 2026. Of those forecasts, 116 started on a session with at least one tracked announcement.
 
-Each model used the same six market variables. The release inputs included regular FOMC policy surprises and first-published macroeconomic figures. A validation search across 256 combinations selected unemployment, industrial production, and retail sales for the focused comparison. [Common-input settings](results/common_setup.json) · [Subset search settings](results/subset_setup.json)
+Each model used the same six market variables. The eight release groups covered Federal Open Market Committee (FOMC) policy surprises and first-published macroeconomic figures. A validation search across 256 combinations selected unemployment, industrial production, and retail sales for a follow-up comparison. [Common-input settings](results/common_setup.json) · [Subset search settings](results/subset_setup.json)
 
 ## Test results
 
@@ -22,7 +22,7 @@ The table reports RMSE in percentage points for the same 116 announcement sessio
 
 ## Conclusion
 
-**LightGBM and Conv1D–Transformer both had lower test RMSE than OLS on announcement sessions when all three models received the same release inputs.** This held for both the full release history and the validation-selected subset. With the selected subset, the Bonferroni-adjusted p-values against OLS were 0.0342 for LightGBM and 0.0123 for Conv1D–Transformer. Conv1D–Transformer had the lowest observed RMSE, and its paired difference from LightGBM was inconclusive. [Paired RMSE comparisons](results/paired_tests.csv)
+**With the full release history, LightGBM and Conv1D–Transformer both had lower test RMSE than OLS on the same announcement sessions.** The Bonferroni-adjusted p-values against OLS were 0.0114 for LightGBM and 0.0021 for Conv1D–Transformer. The validation-selected subset showed the same pattern. Conv1D–Transformer had the lowest observed RMSE, and its paired difference from LightGBM was inconclusive in both input conditions. [Paired RMSE comparisons](results/paired_tests.csv)
 
 Adding the validation-selected releases to Conv1D–Transformer raised its test RMSE from 0.8223 to 0.8308 percentage points. The paired 95% interval for the difference spanned −0.0081 to +0.0248 percentage points. The earlier comparison on 13 regular FOMC sessions was also inconclusive. The test period had already been used in earlier experiments, so the findings remain exploratory. [Earlier experiments in Korean](spy_fomc/docs/research_summary.md)
 
