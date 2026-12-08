@@ -50,6 +50,8 @@ def read_release_panel(directory: Path, lookback: int, train_end: str,
             raise ValueError(f"Incorrect release values for {name}.")
         blocks.append(FeatureBlock(name, group, columns, event, np.where(event[:, None], values, 0.0)))
     np.testing.assert_array_equal(blocks[0].event, data.event)
+    if not np.array_equal(blocks[0].values[data.event], data.shocks[data.event]):
+        raise ValueError("MP1 and OIS values differ between the release panel and daily FOMC data.")
     return data, market, blocks
 
 

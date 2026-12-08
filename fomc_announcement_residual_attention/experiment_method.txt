@@ -1,13 +1,25 @@
-﻿FOMC 발표일 잔차 어텐션 | 탐색 실험
+FOMC Announcement-Day Residual Attention
 
-평소에는 해당 거래일 종가까지의 모든 SPY 일간 로그수익률 평균(%)을 다음 거래일 예측값으로 사용한다. 발표일에는 과거 정례회의에서 나타난 다음 거래일 수익률의 평균 대비 차이를 참고한다. 예측 시점은 발표일 장 마감 후다. 해당 발표 직후 수분 동안의 반응은 예측 대상에 포함되지 않는다. 이번 구조에 사용한 정보는 미국 거래일, SPY 조정 종가, VIX 종가, 정례회의 날짜, 실제 정책금리 변화폭이다.
+The benchmark is the mean of all daily SPY log returns observed through the forecast day's close. On regular FOMC dates, a residual model also uses the forecast errors of previous meetings. Inputs are the U.S. trading date, adjusted SPY close, VIX close, regular meeting dates, and the actual policy-rate change. A forecast starts after the announcement day's U.S. close and targets the return through the next trading day's close.
 
-과거 회의가 전달하는 값 v는 그 회의 종가부터 다음 거래일 종가까지의 SPY 로그수익률(%)에서 그 회의 종가 시점의 과거 평균을 뺀 값이다. 오늘보다 이전의 회의만 사용하고 해당 다음 거래일 종가가 오늘까지 확정됐는지 확인한다. 어느 과거 회의를 얼마나 참고할지는 단일 소프트맥스 가중치로 정한다. 과거 회의와 오늘 회의의 점수는 −|ln(오늘 VIX / 과거 VIX)| − ln(2) × 경과 거래일 / 504 − γ × |오늘 금리변화폭 − 과거 변화폭| / 25 이다. 금리변화폭의 단위는 bp다. 동결 회의는 0bp이며, 비발표일에는 보정 자체가 없다. 경과 시간 반감기 504거래일은 고정한 설정이다. 비슷한 변화폭의 강도를 조절하는 γ는 0, 0.5, 1 중 누적 훈련 표본에서 선택한다. 무금리 비교 모형은 0에 고정한다. 훈련에서도 각 회의의 메시지는 그보다 앞선 회의만 사용해 생성한다.
+Each historical meeting contributes the next-session return minus the historical mean available at its own close. Only earlier meetings with a realized target return are eligible. A single softmax sets the weights. The score of a historical meeting is
 
-최종 예측은 과거 평균 + λ × 과거 회의 잔차의 가중평균이다. λ는 0~1로 제한하고 과거 학습 표본의 제곱오차를 최소화하는 값을 각 γ에 대해 구한다. λ=0이면 평균 예측을 그대로 사용한다. 원래 데이터의 첫 40거래일을 채운 뒤의 발표일만 보정 계수 학습에 사용한다. 2016~2020년 자료로 초기 학습하고, 2021년부터는 40거래일 간격으로 당시 확정된 실제 수익률까지 누적해 두 계수를 갱신한다. 비교 대상인 과거 평균, 최근 20일 SPY 수익률 OLS, 과거 평균을 사용한 10헤드 그래프의 점수는 이전 실험의 일별 예측을 대조했다.
+    -abs(log(current VIX / historical VIX))
+    - log(2) * elapsed trading sessions / 504
+    - gamma * abs(current rate change - historical rate change) / 25
 
-daily_predictions.csv의 origin은 예측 생성 시점, target은 수익률 확정 시점이다. event_memory_bp는 금리 변화폭을 사용하는 모형이고, event_memory_no_bp는 금리 변화폭을 제외하고 동일한 규칙으로 적합한 모형이다. errors_by_model.csv의 MSE 단위는 (%포인트)², MAE 단위는 %포인트다. error_differences.csv는 금리 변화폭 모형의 제곱오차에서 비교 모형의 제곱오차를 뺀 값이다. 95% 구간은 탐색적으로 산출했으며 전체 기간은 40거래일, 발표 직후 표본은 연속 4회 회의 단위의 이동블록으로 3,000번 재표집했다. 45회 발표일 이외에는 두 잔차 모형 모두 과거 평균과 결과가 같다. 원자료에서 2026년 9월 16일은 마지막 거래일이므로 그날 발표 다음 날의 수익률은 평가할 수 없다.
+The rate change is in basis points, with zero for unchanged rates. The time decay has a fixed half-life of 504 sessions. Gamma is chosen from 0, 0.5, and 1 on the expanding training sample. The benchmark without rate changes fixes gamma at zero. The same information cutoff is applied when creating historical training examples.
 
-새 설계는 앞선 실험의 2021~2026년 결과를 보고 제안했다. 시간순 예측은 지켰지만, 같은 평가 기간을 재사용했으므로 모형 선택을 포함한 독립 검증은 아니다. 발표일 수와 정책 국면이 제한된다. 보정 계수·고정 반감기 등 사양을 고정해 새 기간에서 검증할 수 있다.
+The forecast adds lambda times the weighted meeting residual to the historical mean. For each gamma, lambda is bounded between 0 and 1 and minimizes the squared error on prior examples. Meetings are eligible for calibration after the first 40 sessions. Initial fitting uses 2016–2020. Coefficients are updated every 40 sessions from 2021 using realized returns. Baseline forecasts for the daily mean, 20-session SPY OLS, and the ten-head graph with the mean feature come from the earlier experiment.
 
-재현: event_residual.py에 완전관측 60열 CSV, 기존 회의별 fomc_event_macro.csv, 10헤드 실험의 daily_predictions.csv, 새 결과 폴더 경로를 순서대로 전달한다. Python 및 NumPy로 실행한다.
+Files and evaluation
+
+- daily_predictions.csv records the forecast date (origin) and return date (target). event_memory_bp uses the rate change. event_memory_no_bp sets its gamma to zero.
+- errors_by_model.csv reports MSE in squared percentage points and MAE in percentage points.
+- error_differences.csv reports the mean squared error of the rate-change model minus each comparison model. The 95% intervals use 3,000 paired moving-block draws, with 40 sessions per block for the full sample and four consecutive meetings for announcement-day forecasts.
+
+The 45 eligible announcement sessions receive the residual correction. On other dates both residual models equal the daily historical mean. The last FOMC date, September 16, 2026, has no next-session close in the archive. Model choices followed earlier inspections of the 2021–2026 evaluation period, so the results are exploratory.
+
+Reproduction
+
+Run event_residual.py with four positional paths in order. Use the 60-column daily CSV, the archived meeting-level fomc_event_macro.csv, the ten-head experiment's daily_predictions.csv, and a fresh output directory. Python and NumPy are required.

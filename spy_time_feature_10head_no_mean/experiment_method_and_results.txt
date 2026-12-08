@@ -1,22 +1,29 @@
-﻿SPY 다음 거래일 로그수익률 예측 | 과거 평균 입력 제외 실험
+Time and Feature Attention Without the Expanding Mean
 
-과거 평균은 SPY의 첫 관측 종가 이후부터 예측 당일까지 누적한 일간 로그수익률의 산술평균이다. 이 계열을 시간축 및 변수축 어텐션 입력에서 제거했다. 시장 데이터의 기존 시차별 수익률이나 변동성 변수는 그대로 사용했다. 과거 평균만으로 예측하는 기준모형은 성능 비교에 포함했다.
-모델별 입력
-60변수(no_mean60)는 완전관측 CSV의 날짜를 제외한 수치 59열과 정례회의 금리 변화폭(25bp 단위)이다. 58변수(no_mean_no_direct_fomc58)는 정례 발표 여부와 실제 금리 변화폭을 추가로 제외했다. 거시 발표 예정 일정 같은 간접 지표는 두 모형에 공통으로 남는다.
-직전 실험에서 과거 평균을 넣은 61변수(full61_ensemble) 및 59변수(no_direct_fomc59_ensemble) 예측을 같은 날에 짝지었다. 각각 61 대 60, 59 대 58은 누적 평균 입력의 효과, 60 대 58은 누적 평균이 없을 때 FOMC 직접 입력 두 열의 효과를 나타낸다.
+The expanding mean of daily SPY log returns was removed from the time and feature attention inputs. Existing lagged returns and volatility measures remained available. The expanding mean remained a forecast benchmark.
 
-모형 | 전체 1,432일 MSE | 발표 당일 종가~다음 거래일 종가 45회 MSE
-과거 평균 단독 기준 | 1.100503 | 1.504133
-최근 20일 OLS | 1.170101 | 1.456252
-평균 포함 · FOMC 포함(61) | 1.105048 | 1.483294
-평균 제외 · FOMC 포함(60) | 1.105144 | 1.483764
-평균 포함 · FOMC 제외(59) | 1.105149 | 1.479427
-평균 제외 · FOMC 제외(58) | 1.105251 | 1.479783
+Input conditions
 
-추정 및 검증
-2021-01-04~2026-09-16 같은 1,432개 다음 날 로그수익률(100 × ln[다음 종가/현재 종가])을 예측했다. 미국 장 마감 후 기준이다. 종가가 있는 정례 발표 다음 날 예측은 45개다. 예측일이 같은 행에서만 오차를 비교했다. MSE 단위는 (%포인트)², MAE는 %포인트다.
-최근 40거래일, 시간축 10헤드 + 변수축 10헤드, 토큰 폭 40을 사용했다. 직전 2020년 검증에서 두 변형에 선택한 초기 학습 6회, 초기 2016~2020년 학습 표본 1,218개, 표준화 구간, 학습률, 초기 가중치 및 시드(2026, 2027, 2028)를 고정했다. 어텐션 출력층의 초기 절편에는 직전 실험처럼 초기 학습 표본의 목표 수익률 평균을 한 번 사용하고 이후 학습한다. 이는 날짜별로 추가되던 누적 평균 입력과 별개다. 공통 변수와 초기 가중치를 직전 모델과 직접 대조했다. 제거된 평균의 기존 변수 식별번호는 입력에서 사용하지 않았다.
-40거래일마다 실현된 최근 40개와 누적 과거 이력에서 뽑은 120개 사례로 1회 갱신한다. 3개 시드별 일일 예측을 산술평균한 뒤 대표 MSE와 MAE를 냈다. out_of_sample_errors.csv에는 개별 시드와 평균 예측 결과가, error_differences.csv에는 같은 날 제곱오차 차이의 평균 및 95% 이동블록 구간이 있다(전체 40거래일, 발표 직후 연속 4회 발표, 재표집 3,000회). 동일한 평가 기간을 반복 이용한 탐색 실험이다.
+no_mean60 uses the 59 numeric columns in the complete-observation data plus the regular-meeting rate change in units of 25 basis points. no_mean_no_direct_fomc58 also omits the regular FOMC flag and the rate change. Both variants have the same indirect FOMC inputs, such as scheduled macro events.
 
-재현 및 저장물
-run.py를 Python 3.12, PyTorch 2.2.2 CPU 및 NumPy 1.26.4로 실행했다. 인수는 완전관측 60열 원본 CSV, fomc_event_macro.csv, 직전 spy_time_feature_10head/daily_predictions.csv, 출력 폴더다. 기준 모형의 과거 평균 자료는 비교표에서만 읽는다. 새 모형의 입력 배열에는 누적 평균이 없다. 각 .pt는 마지막 예측 구간에 사용한 가중치이며 feature_ids는 원래 변수 식별번호, features는 실제 입력 이름이다. announcement_day_feature_attention.csv와 announcement_day_spy_temporal_attention.csv는 시드 2026, 60변수 모형의 헤드별 가중치다.
+The two variants were paired by forecast date with full61_ensemble and no_direct_fomc59_ensemble from the previous experiment. The 61 versus 60 and 59 versus 58 comparisons isolate the expanding input mean. The 60 versus 58 comparison isolates the direct FOMC features in the models without that mean.
+
+Model                                   1,432 sessions MSE   45 FOMC sessions MSE
+Expanding mean                                    1.100503               1.504133
+20-session OLS                                    1.170101               1.456252
+Mean and FOMC inputs (61)                         1.105048               1.483294
+FOMC inputs (60)                                  1.105144               1.483764
+Mean input (59)                                   1.105149               1.479427
+Market inputs without mean or direct FOMC (58)    1.105251               1.479783
+
+Training and evaluation
+
+The forecasts start at the U.S. close and target next-session log returns in percent. The 1,432 paired target dates span January 4, 2021, through September 16, 2026. The FOMC subset has 45 forecast dates with a subsequent close. MSE is in squared percentage points and MAE in percentage points.
+
+The architecture uses a 40-session lookback, ten heads on each axis, and token width 40. The earlier 2020 validation selected six initial epochs. The initial fit across 1,218 samples from 2016–2020, scaling interval, learning rates, initial weights, and seeds 2026, 2027, and 2028 were carried over. The initial output intercept uses the mean training target once and is then learned. The expanding mean feature is removed from the inputs along with its variable identifier. Shared inputs and weights were checked against the previous model.
+
+Every 40 sessions the model updates once using 40 new realized examples and 120 past examples. The representative losses are calculated on the daily arithmetic mean of the three seed forecasts. out_of_sample_errors.csv also gives per-seed metrics. error_differences.csv compares paired squared errors with 3,000 moving-block draws, using 40 sessions for the full sample and four consecutive meetings for the FOMC sample. The reused evaluation period makes the results exploratory.
+
+Reproduction and saved outputs
+
+Run run.py with the original 60-column complete-observation CSV, fomc_event_macro.csv, spy_time_feature_10head/daily_predictions.csv, and an output directory. The original environment used Python 3.12, PyTorch 2.2.2 on CPU, and NumPy 1.26.4. Each .pt file stores the final forecast block's weights. feature_ids retains original variable identifiers, and features records the input names. announcement_day_feature_attention.csv and announcement_day_spy_temporal_attention.csv report the 60-feature model's weights at seed 2026.

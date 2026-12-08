@@ -1,40 +1,40 @@
-# FOMC와 거시 발표 정보의 SPY 다음 거래일 수익률 예측
+# Research History and Preliminary Results
 
-이 문서는 조합 전수 탐색 이전까지의 실험을 기록한다. 최종 전수 탐색에서 검증으로 고른 조합과 시험 결과는 [프로젝트 README](../../README.md#test-results)에서 확인할 수 있다.
+This document records the experiments leading to the exhaustive attention subset search. The final model comparison and the test results for the validation-selected subset are in the main README. [Final test results](../../README.md#test-results)
 
-**FOMC 발표에 더 큰 가중치를 주거나 정책금리 충격을 추가했을 때 SPY의 다음 거래일 수익률 예측이 일관되게 개선된다는 근거는 확보하지 못했다.** 거시 발표로 범위를 넓히자 PPI·근원 PCE·실업률·소매판매를 사용한 어텐션의 발표일 RMSE가 시장 정보만 사용한 같은 구조보다 1.6% 낮았다. 이 차이의 탐색적 95% 구간은 0을 포함했다.
+Increasing the weight on FOMC sessions or adding policy-rate surprises did not consistently reduce the next-session SPY error. An early attention experiment with PPI, core PCE, unemployment, and retail sales had a 1.6% lower announcement-day RMSE than the market-only model of the same architecture. Its exploratory 95% interval included zero.
 
-## 연구의 출발점과 실험 흐름
+## From the initial question to matched inputs
 
-1. **발표 직후 분봉에서 다음 거래일 일봉으로 전환했다.** 제안서 이전 분봉 실험에서는 평가에 사용한 정례회의가 22회였고, 발표 후 9분 수익률의 OLS 예측 오차가 과거평균보다 컸다. 일봉 제안서는 FOMC 발표 전후 위치에 따라 과거 수익률의 가중치를 바꾸면 같은 정보를 쓰는 OLS보다 예측이 나아지는지 물었다. 이후 실험은 당일 미국 장 마감에 관측한 정보로 다음 거래일 조정 종가까지의 SPY 로그수익률을 예측했다. 원자료는 2016년 1월 4일~2026년 9월 16일의 2,691거래일과 정례 FOMC 발표 85회를 포함한다. [입력 데이터 안내](../data/README.md)
-2. **FOMC 일정, 실제 금리 변경폭, 발표 전후 시장금리 변화를 차례로 검토했다.** 과거평균과 OLS를 기준으로 발표일 관측에 두 배 가중치를 준 WLS, 시장 Ridge의 발표일 잔차 보정, LightGBM, 발표 정보로 조건화한 어텐션과 그래프 모델을 비교했다. 실제 금리 변경폭에 이어 이번 결정에 대한 서프라이즈를 나타내는 MP1과 1년물 OIS 변화량을 사용했다. 다음 날 수익률을 야간과 장중으로 나눠 같은 정보의 추가 가치도 점검했다. [실험 설계와 재현 방법](../README.md), [야간·장중 실험](../../spy_fomc_mp1_ois_overnight_intraday/experiment_method_and_results.txt)
-3. **거시지표를 당시 공표본과 발표일 자료로 구성했다.** 초기에는 예측일보다 앞서 공개된 최신 거시지표 값을 넣었다. 이후 ALFRED 최초 공표본으로 헤드라인 CPI 전년비, PPI 전월비, 근원 PCE 전월비, 비농업 신규고용, 실업률, 산업생산 전월비, 소매판매 전월비를 만들고 FOMC 충격 자료와 거래일 기준으로 결합했다. 발표 유형이 겹친 거래일은 통합 발표일 평가에서 한 번만 세었다. [분석 패널 안내](../data/README.md), [출처와 날짜 정렬 규칙](../data/macro_event_metadata.json)
-4. **지표 조합을 탐색하고, 공통 입력으로 모델을 비교했다.** 시장 변수 6개를 공통으로 두고 발표 정보 8개 묶음의 256개 조합을 OLS·WLS·Ridge·LightGBM에서 각각 탐색했다. 2020~2024년 확장 검증의 통합 발표일 338개에서 후보를 고른 뒤, 2025년 이후의 성능을 확인했다. 후보를 그래프와 어텐션에도 적용한 뒤, 최종 비교에서는 OLS·LightGBM·Conv1D·Transformer에 동일한 20거래일 입력을 제공했다. 최종 비교의 학습은 2022년까지, 검증은 2023~2024년, 시험은 목표일 기준 2025년 1월 2일~2026년 9월 16일이다. 시험일 427개 중 통합 발표일은 116개이고, 그중 정례 FOMC 발표는 13회다. [OLS·LightGBM 조합 탐색](../../results/ols_lightgbm_subset_setup.json), [WLS·Ridge 조합 탐색](../../results/wls_ridge_subset_setup.json), [최종 비교 설정](../../results/common_setup.json)
+1. **Minute bars to daily observations.** The first experiment held out 22 regular meetings. OLS had higher error than the historical mean for the return over the first nine minutes after an announcement. The proposed daily study asked whether changing the weights on historical returns around FOMC sessions could improve on OLS with the same inputs. The later experiments used the information available by the U.S. market close to evaluate next-session SPY log returns. The data cover 2,691 sessions and 85 regular FOMC announcements from January 4, 2016, through September 16, 2026. [Input data guide](../data/README.md)
+2. **FOMC schedule, actual rate changes, and statement-window surprises.** The experiments compared the historical mean and OLS with twice-weighted WLS on FOMC days, Ridge with FOMC residual correction, LightGBM, and announcement-conditioned graph and attention models. After using actual target-rate changes, the work added MP1 and one-year OIS changes. It also decomposed the next-session close-to-close return into overnight and intraday returns. [Experiment guide](../README.md) · [Overnight and intraday experiment](../../spy_fomc_mp1_ois_overnight_intraday/experiment_method_and_results.txt)
+3. **Daily macro vintages and release events.** Early models used the latest vintage released before each forecast date. The subsequent panel joined first-published annual headline CPI growth, monthly PPI and core PCE growth, nonfarm payroll changes, unemployment, monthly industrial production growth, monthly retail sales growth, and FOMC surprises. The pooled release evaluation counts overlapping announcements once per trading date. [Panel guide](../data/README.md) · [Source and date-alignment metadata](../data/macro_event_metadata.json)
+4. **Subset search and common input windows.** OLS, WLS, Ridge, and LightGBM each explored 256 combinations across eight release groups while retaining six market variables. Expanding validation used 338 announcement sessions in 2020–2024 to choose candidates for the 2025-onward test. After trying the candidates with graph and attention models, the final comparison used identical 20-session windows for OLS, LightGBM, and Conv1D–Transformer. It trained through 2022, validated in 2023–2024, and tested on 427 target dates from January 2, 2025, to September 16, 2026. Among the 116 test announcement sessions were 13 regular FOMC meetings. [OLS and LightGBM search](../../results/ols_lightgbm_subset_setup.json) · [WLS and Ridge search](../../results/wls_ridge_subset_setup.json) · [Final design](../../results/common_setup.json)
 
-## FOMC 발표를 따로 평가한 결과
+## FOMC-only comparisons
 
-시장 변수만 사용한 OLS와 WLS의 정례 FOMC 13회 시험 RMSE는 각각 **0.7203과 0.7239%p**였다. 같은 시험에서 발표 여부 또는 MP1·OIS를 입력한 경우에도 WLS의 RMSE는 동일 입력 OLS보다 높았다. 정례 발표 52회 워크포워드에서는 시장 Ridge에 MP1·OIS 잔차 보정을 적용하면 MAE가 0.9629에서 0.9620%p로 소폭 줄었고, RMSE는 1.3815에서 1.3968%p로 상승했다. 별도의 정례 발표 45회 분석에서 MP1과 OIS의 추가 효과를 비교한 종가 간·야간·장중 MSE 차이의 구간은 모두 0을 포함했다. [OLS·WLS 기준 비교](../../results/ols_wls_baselines.csv), [Ridge 보정 비교](../../results/ridge_shocks.csv), [야간·장중 실험](../../spy_fomc_mp1_ois_overnight_intraday/experiment_method_and_results.txt)
+For the 13 regular FOMC test sessions, the market-only OLS and WLS RMSEs were 0.7203 and 0.7239 percentage points. With the announcement flag or MP1 and OIS included, WLS also had higher RMSE than OLS using the same inputs. In the separate 52-meeting walk-forward evaluation, adding the MP1 and OIS residual correction to market Ridge reduced MAE from 0.9629 to 0.9620 percentage points and increased RMSE from 1.3815 to 1.3968. In another comparison across 45 meetings, the intervals for the MSE differences from adding MP1 or OIS included zero for close-to-close, overnight, and intraday returns. [OLS and WLS](../../results/ols_wls_baselines.csv) · [Ridge correction](../../results/ridge_shocks.csv) · [Overnight and intraday experiment](../../spy_fomc_mp1_ois_overnight_intraday/experiment_method_and_results.txt)
 
-검증에서 OLS의 MAE와 표본외 R²가 가장 좋았던 조합은 FOMC 충격과 소매판매였다. 2024년까지 재학습한 조합 탐색의 통합 발표일 시험에서 이 두 입력을 추가하자 MAE는 0.6483에서 0.6444%p로 낮아졌고, RMSE는 0.8166에서 0.8232%p로 높아졌다. MAE 차이의 95% 구간은 [−0.0358, +0.0287]%p였다. 제안서의 발표일 경계로 5거래일 묶음을 재설정하는 모형과 발표일을 5거래일 뒤로 옮기는 위약 검증은 실험 기록에서 확인되지 않아, **제안서의 경계 가설은 미검증으로 남는다.** [조합 탐색 시험 결과](../../results/ols_lightgbm_subset_test.csv)
+FOMC surprises and retail sales gave the best OLS validation MAE and out-of-sample R² in the earlier tabular search. After refitting through 2024, adding both reduced the pooled test announcement-day MAE from 0.6483 to 0.6444 percentage points and raised RMSE from 0.8166 to 0.8232. The 95% interval for the MAE difference was [−0.0358, +0.0287] percentage points. The original proposal's hypothesis about resetting five-session windows at FOMC dates remains untested. The same applies to the placebo that shifts meeting dates forward by five sessions. [Earlier subset test](../../results/ols_lightgbm_subset_test.csv)
 
-## 통합 발표일의 20거래일 공통 입력 비교
+## Common 20-session inputs
 
-각 값은 동일한 통합 발표일 116개의 RMSE(%p)다. 어텐션은 세 시드에서 각각 계산한 RMSE를 평균했다. 과거평균의 RMSE는 **0.8367%p**였다.
+The values are RMSE in percentage points on the same 116 announcement sessions. Conv1D–Transformer averages the RMSEs of three seeds. The historical-mean benchmark had an RMSE of 0.8367 percentage points.
 
-| 발표 정보 입력 | OLS | LightGBM | Conv1D·Transformer |
+| Release inputs added to market variables | OLS | LightGBM | Conv1D–Transformer |
 | --- | ---: | ---: | ---: |
-| 시장 변수만 | 0.8978 | 0.8392 | 0.8223 |
-| 20일의 발표 여부 추가 | 1.0091 | 0.8396 | 0.8330 |
-| 당일의 발표 여부와 값 추가 | 0.9171 | 0.8438 | 0.8307 |
-| 20일의 모든 발표 여부와 값 추가 | 1.0208 | 0.8436 | 0.8234 |
-| PPI·근원 PCE·실업률·소매판매만 추가, 후속 탐색 | 0.9598 | 0.8396 | **0.8091** |
+| None | 0.8978 | 0.8392 | 0.8223 |
+| Announcement indicators for 20 sessions | 1.0091 | 0.8396 | 0.8330 |
+| Announcement indicators and values on the forecast date | 0.9171 | 0.8438 | 0.8307 |
+| All indicators and values for 20 sessions | 1.0208 | 0.8436 | 0.8234 |
+| PPI, core PCE, unemployment, and retail sales in the earlier exploratory run | 0.9598 | 0.8396 | 0.8091 |
 
-시장 변수만 사용한 어텐션은 주 비교의 네 입력 조건 중 RMSE가 가장 낮았다. 정례 FOMC 13회만 채점해도 어텐션의 시장 기준선은 0.7087%p였고 발표 이력 전체를 추가한 값은 0.7730%p였다. 앞선 당일 입력 비교에서 4개 지표를 넣은 OLS는 시장 OLS보다 RMSE가 낮았다. 위 20일 입력 비교에서는 같은 지표를 추가했을 때 OLS의 RMSE가 높아졌다. 지표의 성능은 모델이 받는 이력과 그 정보를 반영하는 방식에 따라 달랐다. [공통 입력 비교](../../results/common_inputs.csv), [당일 입력과 여러 모델 비교](../../results/same_day_model_followup.csv), [후속 탐색 결과](../../results/exploratory_subset_scores.csv)
+Market-only attention had the lowest RMSE across the four main input conditions. On the 13 regular FOMC dates it scored 0.7087 percentage points, compared with 0.7730 when all release history was included. The four-indicator combination lowered OLS RMSE in an earlier same-day-input experiment and raised it in the 20-session comparison. [Common-input results](../../results/common_inputs.csv) · [Same-day model follow-up](../../results/same_day_model_followup.csv) · [Exploratory scores](../../results/exploratory_subset_scores.csv)
 
-4개 지표 어텐션의 발표일 RMSE는 2023~2024년 검증에서 **0.8219%p**, 2025년 이후 시험에서 **0.8091%p**였다. 같은 구조의 시장 기준선은 각각 0.8305%p와 0.8223%p였다. 시험 차이 −0.0132%p의 짝지은 95% 재표집 구간은 **[−0.0395, +0.0133]%p**이며, 시험 시드 3개 중 2개에서 오차가 줄었다. 지표를 하나씩 빼고 재학습한 비교에서 PPI를 빼면 검증 RMSE는 0.8183%p로 하락하고 시험 RMSE는 0.8278%p로 상승했다. PPI의 기여는 평가 구간에 따라 달랐다. [지표 제외 실험](../../results/exploratory_subset_scores.csv)
+The four-indicator attention model scored 0.8219 percentage points in validation and 0.8091 in the test. The market-only model of the same architecture scored 0.8305 and 0.8223. The paired test difference of −0.0132 percentage points had a 95% interval of [−0.0395, +0.0133], and two of three seeds improved. Omitting PPI lowered validation RMSE to 0.8183 and raised test RMSE to 0.8278. [Exploratory subset and omission results](../../results/exploratory_subset_scores.csv)
 
-재표집 구간은 두 어텐션 예측의 실제 수익률, 예측일, 목표일, 발표 여부와 시드를 대조한 뒤 계산했다. 목표일 순으로 정렬한 116개 발표일에서 연속 4개를 한 블록으로 삼아 원형 블록 재표집을 20,000회 실시했다. 난수 시드는 2026이며, 같은 날짜 블록을 두 모델과 세 시드에 공통 적용했다. 반복마다 시드별 RMSE를 평균한 뒤 두 모델의 차이를 구하고 2.5·97.5 백분위수를 취했다. 이 구간은 저장된 예측의 날짜 표본에 대한 탐색적 차이를 나타내며 조합 선택과 다중비교에 대한 보정은 포함하지 않는다.
+The exploratory interval matched actual returns, forecast dates, target dates, release flags, and seeds across the saved predictions. It used 20,000 circular bootstrap draws of four-session blocks, ordered by target date, with seed 2026. Each draw used the same blocks for both models and averaged the three per-seed RMSEs before differencing. The interval used the 2.5th and 97.5th percentiles. The interval concerns this pair on the observed test dates, and the subset was selected during a broader exploration.
 
-## 해석 범위
+## Interpretation
 
-예측은 발표일 장 마감에서 시작하므로, 결론은 그 시점 이후 다음 거래일 종가까지의 수익률에 적용된다. 거시 입력은 최초 빈티지의 공표값과 발표 여부를 사용했다. 시장 예상치 대비 편차와 실제 공개 시각을 이용한 검증은 별도 설계가 필요하다. 이미 여러 실험에서 확인한 2025년 이후 날짜를 후속 조합 비교에도 사용했다. 4개 지표 조합에서 관찰한 개선은 독립 기간에서 재현 여부를 확인할 가설로 남는다. [공표본 정의](../data/macro_event_metadata.json), [시험 구간 재사용 기록](../../results/common_setup.json)
+The evaluations start at the U.S. market close and apply to the return through the next trading day's close. The macro variables use the first vintage dates and values. Studying the effect of an intraday release or the deviation from market consensus requires the corresponding timestamps and consensus estimates. Since the earlier runs also examined the 2025-onward test dates, the four-indicator result is an exploratory finding for a later independent test. [Release definitions](../data/macro_event_metadata.json) · [Test reuse record](../../results/common_setup.json)

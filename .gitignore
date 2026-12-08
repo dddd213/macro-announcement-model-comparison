@@ -21,7 +21,8 @@ fits/
 /spy_fomc/data/macro_event_sources/
 /SPY_VIX_*.csv
 /선행연구_설명변수/
-daily_predictions.csv
+predictions.csv
+*_predictions.csv
 actual_returns.csv
 adjusted_bars_and_surprises.csv
 일별_예측.csv

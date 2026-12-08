@@ -1,66 +1,72 @@
-﻿FOMC 서프라이즈와 SPY 다음 거래일 수익률 예측
+MP1 and One-Year OIS in the Overnight and Intraday Experiments
 
-평가 범위는 2021년 1월 4일~2026년 9월 16일이다. 직전 모델 A(60변수), MP1 추가 B(61변수), MP1·OIS1Y 추가 C(62변수), A에 MP1 회귀 보정만 한 D를 비교했다. 어떤 신경망에도 누적 과거평균수익률 변수를 넣지 않았다.
+Results
 
-전체 1,432거래일 평균제곱오차(MSE)
-모형 | 종가→다음 종가 | 종가→다음 시가 | 다음 시가→다음 종가
-과거 평균 단독 | 1.100503 | 0.393170 | 0.755096
-최근 20일 OLS | 1.170101 | 0.437293 | 0.773563
-A | 실제 금리변화폭 | 1.105144 | 0.394058 | 0.757536
-B | A + MP1 | 1.105113 | 0.394034 | 0.757543
-C | B + 1년물 OIS | 1.105088 | 0.394015 | 0.757560
-D | A + β × MP1 | 1.103327 | 0.394381 | 0.758022
+The evaluation spans January 4, 2021, through September 16, 2026. Model A uses the previous 60-feature architecture with the actual rate change. B adds MP1. C adds the one-year OIS change to B. D adds a fitted MP1 residual correction to A. The neural models omit the expanding historical mean as a feature.
 
-정례 발표 후 45회 평균제곱오차(MSE)
-모형 | 종가→다음 종가 | 종가→다음 시가 | 다음 시가→다음 종가
-과거 평균 단독 | 1.504133 | 0.569617 | 0.776480
-최근 20일 OLS | 1.456252 | 0.632921 | 0.780799
-A | 실제 금리변화폭 | 1.483764 | 0.549747 | 0.782816
-B | A + MP1 | 1.483647 | 0.549771 | 0.782802
-C | B + 1년물 OIS | 1.484409 | 0.549958 | 0.783056
-D | A + β × MP1 | 1.425924 | 0.560026 | 0.798274
+Full sample (1,432 sessions)         Close to close    Overnight     Intraday
+Historical mean                           1.100503     0.393170     0.755096
+20-session OLS                            1.170101     0.437293     0.773563
+A, actual rate change                     1.105144     0.394058     0.757536
+B, A plus MP1                             1.105113     0.394034     0.757543
+C, B plus one-year OIS                    1.105088     0.394015     0.757560
+D, A plus beta times MP1                  1.103327     0.394381     0.758022
 
-발표 직후의 짝지은 오차 차이. 음수이면 왼쪽 모형의 MSE가 작다.
-예측 구간 | 비교 | 차이 | 95% 이동블록 구간
-total | B − A | -0.000117 | [-0.000829, +0.001102]
-total | C − B | +0.000762 | [-0.001074, +0.003956]
-total | A_plus_beta_MP1 − A | -0.057840 | [-0.182621, +0.118936]
-night | B − A | +0.000024 | [-0.000315, +0.000431]
-night | C − B | +0.000187 | [-0.000590, +0.001284]
-night | A_plus_beta_MP1 − A | +0.010279 | [-0.037226, +0.105838]
-day | B − A | -0.000014 | [-0.000160, +0.000198]
-day | C − B | +0.000254 | [-0.000446, +0.001051]
-day | A_plus_beta_MP1 − A | +0.015458 | [-0.031829, +0.087122]
+Regular FOMC sample (45 sessions)    Close to close    Overnight     Intraday
+Historical mean                           1.504133     0.569617     0.776480
+20-session OLS                            1.456252     0.632921     0.780799
+A, actual rate change                     1.483764     0.549747     0.782816
+B, A plus MP1                             1.483647     0.549771     0.782802
+C, B plus one-year OIS                    1.484409     0.549958     0.783056
+D, A plus beta times MP1                  1.425924     0.560026     0.798274
 
-평가 첫 회귀 보정은 이전 회의 23개의 확정된 예측오차로, 마지막 보정은 68개로 계산했다.
+The tables report MSE in squared percentage points. The paired differences on the FOMC sample use the first model's squared error minus the second's. Negative values favor the first model.
 
-SPY 다음 거래일 예측과 FOMC 서프라이즈 | 실험 설계
+Return interval    Comparison      Difference     95% moving-block interval
+Close to close     B minus A        -0.000117     [-0.000829, +0.001102]
+Close to close     C minus B        +0.000762     [-0.001074, +0.003956]
+Close to close     D minus A        -0.057840     [-0.182621, +0.118936]
+Overnight          B minus A        +0.000024     [-0.000315, +0.000431]
+Overnight          C minus B        +0.000187     [-0.000590, +0.001284]
+Overnight          D minus A        +0.010279     [-0.037226, +0.105838]
+Intraday           B minus A        -0.000014     [-0.000160, +0.000198]
+Intraday           C minus B        +0.000254     [-0.000446, +0.001051]
+Intraday           D minus A        +0.015458     [-0.031829, +0.087122]
 
-1. 정보와 시점
-기본 A는 직전 실험의 60변수 모형이다. 완전관측 파일의 날짜를 제외한 59개 수치와 정례회의 실제 금리 변화폭을 사용하며 과거 평균수익률은 별도 입력으로 쓰지 않는다. B는 A에 샌프란시스코 연은 USMPD Statements의 MP1을 더한다. MP1은 연방기금금리 선물에서 추론한 해당 회의 정책금리의 예상 밖 변화다. C는 B에 같은 성명 발표 전후 30분 창에서 측정한 1년물 OIS 금리 변화(OIS1Y)를 더한다. OIS 금리 변화에는 이번 결정과 앞으로의 경로에 대한 기대 등이 함께 들어간다. C와 B를 비교하여 MP1 외에 OIS 금리 변화가 제공하는 추가 정보를 평가했다. 금리 경로만을 분리한 구조적 충격의 추정치는 아니다.
-두 지표를 원본 워크북의 퍼센트포인트에서 bp로 변환(×100)하고, 신경망에서는 5bp를 한 단위로 사용했다. 미래 관측값으로 단위를 추정하지 않았다. 정례 발표가 없는 날 두 지표는 0이며, 원래 발표일 표지를 함께 사용한다. 모든 정례 발표 85회에 두 지표가 있다. 기존 공개자료 보완파일의 MP1을 회의별로 대조했다. 시점은 발표일 종가 이후라 발표 직후의 당일 가격 반응은 예측 대상에서 빠진다. USMPD의 2026-09-17 보관본에서 구한 과거 시장가격 변화다. 매 거래일 이 공개 파일이 배포된 정확한 시각과 실시간 피드 접근 가능성은 별도로 검증하지 않았다. 거시지표 개정 가능성 등은 기존 요인 파일의 조건을 따른다.
+Information timing
 
-2. 다음 거래일 전체와 두 구간 예측
-세 가지 실제 수익률은 모두 퍼센트 단위 로그수익률이다.
-전체 = 100 × ln(다음 종가 / 당일 종가).
-야간 = 100 × ln(다음 시가 / 당일 종가). 주말 및 휴일이 있을 수 있다.
-장중 = 100 × ln(다음 종가 / 다음 시가).
-같은 Alpaca 조정 일봉의 시가와 종가를 사용했고, 2,691개 미국 거래일 모두 원본 종가와 맞았다. 모든 날짜에서 실현된 전체 = 야간 + 장중이다. 예측을 생성하는 시점은 세 구간 모두 당일 마감이며 다음 시가는 정답 계산에만 사용했다. 전체용 네트워크는 전체 MSE를 학습한다. 구간 진단용 네트워크는 동일한 어텐션을 공유하고 야간·장중 스칼라 출력을 각각 두며 두 MSE의 산술평균을 학습한다. 이 구조에서는 두 구간의 예측값 합이 따로 학습한 전체 모델 예측값과 반드시 일치하지 않는다. 구간별 MSE 역시 합산 지표가 아니다.
+Model A has 59 observed numeric fields and the actual rate change. Model B adds MP1 from the San Francisco Fed USMPD Statements series. MP1 measures the unexpected current-meeting policy move inferred from federal funds futures. Model C adds the one-year OIS change over the same 30-minute statement window. That change can reflect expectations about the current decision and the future policy path. C versus B measures the incremental information in the one-year OIS move given MP1.
 
-3. 신경망의 공통 비교 조건
-40거래일 안의 시간축 어텐션과 모든 변수 사이의 변수축 어텐션을 차례로 적용했다. 각 축 10헤드, 토큰 폭 40이다. 2016~2020년 초기 학습 자료 1,218개, 초기 6에포크(배치 32), AdamW 0.0006, 기울기 노름 상한 1, 가중치감쇠 0.01, 시드 2026·2027·2028을 직전 실험과 동일하게 사용했다. 2021년 1월 4일~2026년 9월 16일 매 거래일 예측했다. 40거래일마다 새로 정답이 확정된 최근 40개와 과거 120개 재표집 사례를 학습률 0.00015로 한 번 학습했다. 공통 입력의 정규화는 초기 학습 범위에서 정했고, 시드별 학습순서와 과거 사례 추출을 동일하게 맞췄다. 기존 변수 가중치와 임베딩의 초기화를 보존하고 새 변수 임베딩은 별도 고정 난수열에서 생성했다. 전체 수익률 A는 같은 프로젝트에서 저장한 일별 표본외 예측을 재사용했다. 나머지 전체 수익률 2사양 × 3시드와 구간별 3사양 × 3시드는 새로 학습했다. 지표는 매일 시드별 예측을 균등 평균한 뒤 계산했고 개별 시드 지표도 저장했다.
+The workbook values in percentage points are multiplied by 100 to obtain basis points. The neural models scale them in fixed units of 5 basis points. On non-meeting sessions, the signals are zero and the regular FOMC flag is retained. Both measures are observed for all 85 regular meetings. MP1 was matched to the earlier supplement meeting by meeting. The date-specific historical changes come from the USMPD archive saved on September 17, 2026. The analysis uses the announcement day's close and did not establish when the public workbook was first usable in real time on each date.
 
-4. 단순 회귀 보정
-각 정례 발표일에 A의 예측값에 β × MP1(bp)를 더하고, 그 외 거래일은 A의 예측을 그대로 사용했다. 절편은 추가하지 않았다. β = Σ(MP1 × A의 예측 오차) / Σ(MP1²)이며 여기서 오차는 실제값에서 A의 사전 예측을 뺀 값이다. 2021년 평가 시작 전부터 보정을 사용할 수 있도록 2016~2017년으로 초기 학습해 2018~2020년을 시간순으로 예측한 A의 보정 자료를 만들었다. 이 보조 실험 역시 같은 하이퍼파라미터·시드·갱신 주기를 고정했다. 2020년까지의 회의 예측을 그 회의 정답 자체에 적합한 모델로 다시 만들어 쓰지 않았다. 설정은 앞선 탐색에서 선택한 것이므로 2018~2020년은 독립적인 성능 검증 구간으로 해석하지 않는다. 2021년 첫 보정에 사용한 실제 과거 회의 오차는 23개다. 이후 40거래일 단위로 그날까지 확정된 이전 예측 오류만 누적해 β를 재추정했다. 전체·야간·장중 각각의 A 예측과 정답으로 별도 계수를 구했다. 세 계수 모두 %포인트 수익률 / 1bp 단위다.
+Three return targets
 
-5. 평가 및 파일
-전체 1,432거래일과 발표일 종가에서 출발하는 45개 다음 거래일 두 표본을 함께 평가했다. 자료 마지막 날인 2026-09-16의 다음 거래일 종가는 미수록이다. MSE 단위는 (%포인트)², MAE는 %포인트이며 작을수록 좋다. 구간별 역사적 평균 및 최근 20일 SPY 총수익률을 입력으로 쓰는 OLS도 같은 예측일에서 비교했다. 두 구간 평균 예측의 합 및 OLS 예측의 합이 기존 전체 기준모형 예측과 일치하는지 확인했다.
-performance_by_segment.csv는 구간별·모형별 MSE와 MAE, paired_error_differences.csv는 같은 목표일에 모형에서 비교 모형의 제곱오차를 뺀 차이와 95% 구간이다. 전체 거래일은 40일, 발표 직후는 연속 4회 회의를 한 블록으로 3,000회 재표집했다. 개별 비교의 탐색적 구간이며 다중비교 보정은 적용하지 않았다. 앞선 실험을 보고 가설을 선정했고 같은 2021~2026년 구간을 재사용했다. 새 기간에서 고정된 설계로 다시 평가하기 전 우위를 확정할 수 없다.
-daily_predictions.csv의 origin은 예측 생성일, target은 정답 확정일, event는 origin의 정례회의 여부다. total, night, day는 각각 전체·야간·장중이며 A_plus_beta_MP1은 단순회귀 보정이다. residual_correction_coefficients.csv에 실제 적용한 계수와 당시 이용 가능한 회의 수가 있다. adjusted_bars_and_surprises.csv에는 미국 거래일별로 검증한 시가·종가 및 두 FOMC 지표의 bp 단위 원값을 담았다. 비회의일 지표는 이 파일에 공란으로 기록했고 모델에 넣을 때만 0으로 바꾼다.
-입력 및 재현: train.py에 직전 'spy_time_feature_10head_no_mean' 폴더, 완전관측 60열 CSV, fomc_event_macro.csv, adjusted_bars_and_surprises.csv, 출력 폴더를 전달한다. 실행 후 evaluate.py에 직전 실험 폴더, adjusted_bars_and_surprises.csv, 출력 폴더를 전달한다. fits/에는 시드별 일별 예측과 테스트의 최종 갱신 구간 가중치가 담겨 있다. prepare.py는 보관된 공개자료 보완본, USMPD, SPY 일봉에서 날짜별 입력을 다시 구축하는 도구다. Python 3.12, PyTorch 2.2.2 CPU, NumPy 1.26.4 기준이다.
+The close-to-close return is 100 times the log of next close divided by current close. The overnight return uses next open divided by current close, which may span weekends and holidays. The intraday return uses next close divided by next open. All prices come from the same Alpaca adjusted daily bars. The 2,691 trading sessions were matched to the original closes, and realized close-to-close returns equal the sum of the two components. Forecasts for all intervals start at the current close. Next open is used to compute the target.
 
-주요 원자료
-샌프란시스코 연방준비은행 USMPD, Statements 탭 (프로젝트 보관본 2026-09-17).
+A standalone network minimizes the MSE of close-to-close returns. The two-output network shares the attention layers and minimizes the mean of overnight and intraday MSE. These fits yield separate predictions and error measures for the diagnostic tasks.
+
+Training
+
+The neural models use 40 sessions of time attention and then feature attention, with ten heads on each axis and width-40 tokens. The original setup uses 1,218 examples through 2020, six initial epochs, batch size 32, AdamW at 0.0006, gradient norm cap 1, weight decay 0.01, and seeds 2026, 2027, and 2028. The walk-forward update runs once every 40 sessions with 40 realized and 120 historical examples at learning rate 0.00015. Shared scaling uses the initial training data, and sampling and order are paired by seed. Shared feature embeddings retain their initialization, and new ones use a separate fixed random stream.
+
+The close-to-close A forecasts come from the previous 60-feature experiment. The two other close-to-close variants and the three two-output variants each add three runs. Metrics score the arithmetic mean of daily predictions across seeds, and per-seed metrics are also saved.
+
+MP1 residual correction
+
+D adds beta times MP1 in basis points to A on regular FOMC sessions. It uses no intercept. Beta equals the sum of MP1 times the realized error of A divided by the sum of squared MP1, with error defined as actual minus predicted. Calibration forecasts for 2018–2020 were generated in order starting with a 2016–2017 fit using the same settings. This gives 23 realized meeting errors at the first 2021 refit and 68 by the final refit. The three return intervals fit separate coefficients in percentage points per basis point using only realized earlier errors. Refit blocks are 40 trading sessions. The earlier calibration dates were used for development.
+
+Evaluation and reproduction
+
+The 45 meeting returns start at the regular FOMC close, and the last meeting has no following close in the archive. The 20-session OLS and historical-mean controls use the same dates. The two component forecasts sum to the corresponding close-to-close baseline forecasts. MAE is in percentage points. Paired intervals use 3,000 draws with blocks of 40 sessions or four consecutive meetings, depending on the sample. The intervals are per-comparison exploratory estimates on a reused evaluation period.
+
+performance_by_segment.csv contains MSE and MAE. paired_error_differences.csv contains paired differences and intervals. daily_predictions.csv has origin, target, and regular-meeting event. residual_correction_coefficients.csv records the actual coefficients and meeting counts. adjusted_bars_and_surprises.csv stores verified prices and raw basis-point values, leaving non-meeting entries blank. fits/ contains the date-level seed forecasts and final test checkpoints.
+
+Run train.py with the spy_time_feature_10head_no_mean directory, the 60-column CSV, fomc_event_macro.csv, adjusted_bars_and_surprises.csv, and the output directory. Then run evaluate.py with the prior experiment directory, the adjusted bars and surprises CSV, and the same output directory. verify.py accepts the same five input paths as train.py and checks the saved forecasts, metrics, and checkpoints. prepare.py constructs the aligned input from the archived complete and enriched tables, USMPD workbook, and SPY bars. The original environment used Python 3.12, PyTorch 2.2.2 on CPU, and NumPy 1.26.4.
+
+Sources
+
+San Francisco Fed USMPD, Statements tab, snapshot from September 17, 2026.
 https://www.frbsf.org/research-and-insights/data-and-indicators/us-monetary-policy-event-study-database/
-Alpaca, SIP 조정 일봉 (기존 프로젝트 수집본).
+
+Alpaca SIP adjusted daily bars.
 https://docs.alpaca.markets/us/reference/stockbars

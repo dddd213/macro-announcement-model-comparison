@@ -1,45 +1,49 @@
-﻿SPY 선행연구 설명변수 확장본 | 2026-11-24
+Literature Features for Daily SPY Data
+November 24, 2026
 
-표본과 파일
-기존 SPY_VIX_정례발표일.csv의 미국 거래일 2,691개, SPY 조정 종가, VIX 종가, 정례 FOMC 발표일 85개를 그대로 유지했다. 2016-01-04부터 2026-09-16까지 날짜가 한 번씩 나온다. 배포한 CSV는 UTF-8 BOM 인코딩이다.
+Sample and files
 
-• SPY_일별_선행연구_설명변수.csv — 원본 4열과 추가 147열. 날짜 한 줄이 다음 미국 거래일 종가까지의 수익률을 예측하는 출발점이다.
-• 설명변수_사전.csv — 기존 문헌 목록 126개 항목마다 원문명과 실제 CSV 열, 산식·시점·출처, 관측 일수와 정례회의 관측 수를 기재했다. 연구 간 같은 개념은 한 열을 재사용하고, 하나의 논문 항목인 요일·월, 정책충격, 표본구분 등은 복수 열로 나눴다.
-• 일정_출처.csv — 2016~2026년 FOMC 88개, 고용 132개, 생산자물가 132개의 사전 예정일과 원문 주소. 데이터셋 종료 후의 일정은 예측 구간의 경계 처리를 위해 포함했다.
+The original 2,691 U.S. sessions, adjusted SPY closes, VIX closes, and 85 regular FOMC dates from January 4, 2016 through September 16, 2026 are preserved. The archived CSVs are encoded as UTF-8 with BOM.
 
-관측 범위
-126개 중 119개에 원자료·직접 계산·방법 변형·부분 식별 중 하나 이상의 값이 있다. 7개 항목은 전 기간 공란이다. 블룸버그 종목별 DMR 기반 기관관심도(AIA), RavenPack 기업 뉴스의 비정상 뉴스량(AbnNews), CRSP 종목별 회전율과 시총이 필요한 AbnTurn의 당일 및 1~4시차가 해당한다. 세 가지 시장 상태를 합친 별도 항목에서는 VIX만 채웠다. 종목별 거래·호가로 계산한 유효스프레드와 대차료는 공란이다. All News는 사전 거시일정으로 1임을 판단할 때만 기입했다. 실적발표까지 포함해 0임을 확인하려면 발표 예정 종목과 당시 시가총액이 필요하다. 이 열의 관측값은 모두 1이다.
+The initial literature panel adds 147 columns to four original columns. Each row is dated at the U.S. close before the next-session return. The feature dictionary gives each of the 126 literature items, its mapped columns, calculation, availability, source, and coverage. Shared concepts use a common column. Some items, such as calendar dummies, policy surprises, and sample indicators, require several fields. The calendar table records 88 planned FOMC dates, 132 employment dates, and 132 PPI dates in 2016–2026, including scheduled dates beyond the panel endpoint.
 
-빈칸에는 자료 종료, 현지 휴장, 계산 불가, 해당 사건 없음이 포함된다. 숫자 0은 측정된 값으로 취급한다. 정례회의 전용 정책충격 등은 해당 날짜에만 값이 있다. 전체 열을 기준으로 결측 행을 일괄 삭제하면 표본이 사라진다. OLS와 가중 선형모형을 비교할 때는 선택한 설명변수의 공통 거래일을 먼저 고정하고 같은 시계열 학습·평가 구간을 사용한다. 당일 종가를 쓰므로 주문 시점은 별도로 결정해야 한다.
+Availability
 
-날짜·단위·개정
-미국 장 마감이 기준이다. SPY 모멘텀은 당일 확정 조정 종가까지 계산했다. 미국 VIX와 옵션 일별 수치는 확정값 사용을 위해 한 미국 거래일 늦췄다. 동아시아 주가지수는 미국 장 마감 전 끝나는 현지 거래일 종가를 썼다. 환율·원자재는 직전 미국 거래일과 날짜가 일치하는 현지 종가를 썼다. 외국 휴장일에 0 수익률을 넣지 않았다. 달러 환율은 USD 1단위당 EUR·JPY·CNY다. WTI가 음수가 된 2020년 4월처럼 로그를 계산할 수 없는 구간은 공란이다.
+Of the 126 items, 119 have source values, direct calculations, adapted methods, or partial identifications. Seven are missing throughout. They are abnormal institutional attention (AIA, which needs Bloomberg DMR), abnormal firm news (AbnNews, which needs RavenPack), and abnormal turnover (AbnTurn, current and four lagged measures which need CRSP firm-level turnover and market capitalizations). VIX is the available component of the three-part market-state group. Trade-and-quote effective spreads and stock lending fees are missing. All News is recorded only where the advance macro calendar establishes a value of one. Establishing a zero while accounting for earnings requires the scheduled companies and their market capitalizations. The observed values of All News are all one.
 
-수익률의 단위는 열별로 다르다. spy_logret 및 외부 자산의 로그수익률은 소수, sp500_excess와 us_market_ff_ret는 백분율, *_pp는 퍼센트포인트, *_decimal은 소수 금리다. VIX 20포인트는 소수로 0.20이다. 원본의 ‘VIX 종가’는 당일 관측치이고 모델용 vix_prev_close_points는 직전 거래일 값이다. 같은 기초계열을 단위만 바꿔 두 번 OLS에 넣으면 완전 다중공선성이 생긴다.
+Blank cells cover archive limits, local holidays, values that cannot be calculated, and dates without a qualifying event. Zero is an observed value. Some policy surprises are available only on regular FOMC dates. Use the common observed dates and identical time splits for any model comparison. Filters using all columns at once discard the sample. The daily features are defined at the close.
 
-ADS는 필라델피아 연준의 해당 빈티지에서 당시 제공된 가장 최근 관측치만 골랐다. 미국 거래일 간 당시 평가의 변화를 계산했다. EPU는 관측일에서 2달력일, 일별 거시 금리차는 2미국거래일의 간격을 두었다. Google 검색 관심도, EPU, Baker–Wurgler, Goyal 및 수정될 수 있는 시장 자료는 현재 제공되는 역사적 파일을 사용했다. 공표 지연을 둔 계열도 당시의 모든 배포 시각·개정 전 값을 보증하지 않는다.
+Dates, units, and revisions
 
-연구별 해석
-1. Jacobs 외. 확보한 SPX/SPXW 옵션 호가는 2022년 7~12월 127거래일이다. S&P 500 주가지수 옵션을 사용했다. 매도·매수호가, 양의 IV·미결제약정·시간가치, OTM 기준을 적용했다. 7일 만기가 있으면 직접 쓰고, 없으면 4~28일 범위에서 7일 양쪽 가장 가까운 만기의 적률을 보간했다. 같은 만기일에는 PM 결제 주간물을 우선했다. 관측 행사가의 호가 중간값을 사다리꼴 적분해 BKM 중심적률을 구했다. 논문은 IV 곡면을 적합해 더 넓은 행사가를 사용한다. 금리는 직전 공개 3개월물로 근사했다. 변동성은 연율 %, 비표준 왜도·첨도는 ×10,000. LJV·RJV는 충분한 극외가격 호가가 있을 때 해당 날짜 호가 기울기의 중앙값으로 꼬리 형태를 추정한 ×1,000 값이다. 기준선은 D−15~D−8의 8일 모두가 필요하다. 따라서 마지막 원관측일 이후에도 D−2까지 확인되는 몇 행에 신호가 남는다. 대표 세 적률은 정례회의 4일에서 관측됐고 점프 지표는 더 적다.
+SPY momentum uses adjusted closes through the forecast date. U.S. VIX and daily option statistics are lagged one U.S. trading session to use finalized values. East Asian indices use local closes before the U.S. close. Currency and commodity inputs use local closes dated to the previous U.S. trading session. A foreign market holiday does not create an observed zero return. Exchange rates are EUR, JPY, and CNY per U.S. dollar. Log inputs are missing when undefined, such as negative WTI prices in April 2020.
 
-SPX 옵션 확보 기간 밖에서도 참고할 수 있도록 Cboe 공표 지수 두 열을 별도로 두었다. cboe_vix9d_abn_proxy는 9일 내재변동성 지수, cboe_skew_abn_proxy는 30일 SKEW 지수에서 같은 방법으로 D−2와 과거 중앙값의 차이를 구한 값이다. 각각 2691일, 2655일에 값이 있다. SKEW 상승은 통상 더 음의 표준화 왜도를 뜻한다. 이 두 열은 7일 적률의 관측일수 및 위 126개 집계에서 제외했다.
+spy_logret and external-asset log returns are decimals. sp500_excess and us_market_ff_ret are percentages. Fields ending in _pp are percentage points, and _decimal denotes decimal rates. VIX at 20 points is 0.20 in decimal form. The source VIX close is the current session's value, and vix_prev_close_points is from the previous session. Using both scales of an identical series in OLS creates perfect collinearity.
+
+ADS uses the latest observation then available in each Philadelphia Fed vintage, and the feature measures the change across U.S. trading dates. EPU is lagged two calendar days, and daily macro rate spreads are lagged two U.S. trading sessions. Google search interest, EPU, Baker–Wurgler, Goyal, and revisable market series use the historical files available at assembly. Their lag rules are timing approximations.
+
+Implementation by study
+
+1. Jacobs et al. The SPX/SPXW quotes cover 127 sessions in July–December 2022. The calculation filters on bid and ask, positive implied volatility, open interest, time value, and out-of-the-money strikes. It uses a seven-day maturity directly when available. Otherwise it interpolates moments between the nearest maturities on either side of seven days within a 4–28 day range. PM-settled weekly contracts take priority at a given expiration. Trapezoidal integration over quote midpoints estimates the BKM central moments. The paper instead fits an implied volatility surface with wider strike coverage. The previous published three-month yield approximates the interest rate. Volatility is annualized percent, and unstandardized skewness and kurtosis are multiplied by 10,000. LJV and RJV use the median slope in the tails when deep out-of-the-money quotes are sufficient and are multiplied by 1,000. The reference requires all eight sessions from D−15 through D−8. Because the input signal is lagged to D−2, it remains observable for a few rows after the final quote date. The three main moments are observed on four regular meeting dates, with fewer observations for the jump measures.
+
+cboe_vix9d_abn_proxy and cboe_skew_abn_proxy apply the D−2 minus historical median calculation to the Cboe nine-day implied volatility and 30-day SKEW indices. Coverage is 2,691 and 2,655 sessions. Higher SKEW generally indicates more negative standardized skewness. The Cboe proxies are excluded from seven-day moment coverage and the 126-item count.
 https://historicaldata.net/options.html
 https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX9D_History.csv
 https://cdn.cboe.com/api/global/us_indices/daily_prices/SKEW_History.csv
 
-정책충격은 정례 발표 당일 종가 행에서 사용할 수 있다. NS 계열은 Acosta·Brennan·Jacobson의 갱신본, 당월 연방기금금리 충격은 SF Fed USMPD의 MP1이다. 성명 어조와 성명+의사록 어조는 Neuhierl·Weber 부록 표 A.1 분류표와 자체 영어 어간·불용어 처리로 재계산했다. 두 어조 열은 각각 성명과 의사록의 공식 공개일에 기록했다. 분모가 0이면 비웠다. 같은 회의의 나중 의사록을 회의일 입력으로 사용하면 미래정보가 유입된다. 비회의일에 공란인 충격과 달리 SPX 적률은 자료가 허용하는 모든 거래일에 저장했다. 논문의 회의 표본을 쓰려면 기존 정례 발표일 열로 필터한다.
+Policy surprises enter at the close of the regular statement date. The NS series uses the Acosta, Brennan, and Jacobson update. The current-month federal funds surprise is MP1 from the San Francisco Fed USMPD. Statement tone and combined statement/minutes tone were recalculated using the Neuhierl and Weber Appendix Table A.1 classifications and project-specific English stemming and stop words. The tone values are dated to the official statement and minutes release dates, respectively. A zero denominator yields a missing value. Minutes first become available on their own release date. SPX moments are stored on all dates with usable quotes. Use the regular meeting flag for a meeting-only sample.
 
-2. Dubach. 보존된 저자 SPY 옵션 체인의 마지막 계약 관측일은 2025-12-12, 프로젝트 행에서 사용할 수 있는 마지막 날은 2025-12-15다. 필터는 매수호가 ≥ 0.05달러, 스프레드 ≤ 중간호가의 50%, 미결제약정 ≥ 100계약, IV 0.01~2, 만기 7~180일이다. K/S에 비조정 현물 종가를 썼다. 등가격은 0.98≤K/S≤1.02이며 구간 IV는 통과 계약의 단순평균이다. *_paper는 논문 부록이 OTM으로 정의한 콜 K/S<0.98, 풋 K/S>1.02를 썼다. *_standard는 통상적인 외가격 콜 K/S>1.02, 풋 K/S<0.98이다. VRP의 실현분산은 직전 22거래일 조정 로그수익률의 표본분산 ×252다. z점수는 현재값을 제외한 20일 평균과 표본표준편차를 사용했다. IV rank는 과거 252개 값 중 현재 IV 이하의 비율이다. GEX는 양의 콜·음의 풋 감마, 승수 100의 가정을 썼다. 만기기울기는 SPY 등가격 장기(91~180일) 평균에서 초단기(7~14일) 평균을 차감했다.
+2. Dubach. The final contract date in the author SPY option chain is December 12, 2025, and the last usable panel date is December 15. Filters are bid at least $0.05, spread at most 50% of the midpoint, open interest at least 100 contracts, implied volatility 0.01–2, and maturity 7–180 days. Strike/spot uses the unadjusted spot close. At-the-money means strike/spot from 0.98 to 1.02. Bucket IV takes a simple average across eligible contracts. Fields ending in _paper follow the appendix categories, with call strike/spot below 0.98 and put strike/spot above 1.02. Fields ending in _standard use the standard out-of-the-money directions, with call strike/spot above 1.02 and put strike/spot below 0.98. Realized variance for the variance risk premium uses the sample variance of the last 22 adjusted log returns multiplied by 252. The z-score uses the previous 20 observations and their sample standard deviation. IV rank is the share of the previous 252 values below or equal to current IV. Gamma exposure assumes positive call gamma and negative put gamma with a contract multiplier of 100. The term slope equals average long-dated at-the-money SPY IV (91–180 days) minus the short-dated average (7–14 days).
 https://github.com/anahatsingh-ui/options-dataset-hist
 
-3. Płachta 외. 미·아시아 지수·금리·환율·원자재와 SPY 1·5·21·63·252일 수익률을 구성했다. SPY 가격의 2016년 전 준비기간은 Yahoo 배당조정 가격을 원본 첫날 가격에 연결했다. 단기 금리는 ^IRX, 장기는 ^TNX다. 원자재는 Yahoo 선물 연속물로 만기 교체 영향을 받는다. 원문 vol_change는 기초계열 이름이 불명확해 SPY 주식 거래량 변화율로 구현했다.
+3. Płachta et al. The panel uses U.S. and Asian equity indices, yields, currencies, commodities, and SPY returns at one-, five-, 21-, 63-, and 252-session horizons. The pre-2016 SPY warm-up uses Yahoo dividend-adjusted prices linked to the first observed price in the original panel. Short and long yields are ^IRX and ^TNX. Continuous Yahoo commodity futures reflect contract rolls. The project's vol_change uses SPY share volume because the underlying series is ambiguous in the paper.
 
-4. Da 외. ARA는 저자 공개 시계열로 2019년 12월까지이며 마지막 값은 2020-01-02 행에 연결됐다. 미국 시장수익률은 French의 CRSP 기반 시장 초과수익률에 RF를 더한 백분율이다. AIA는 저자 안내에 따라 별도 Bloomberg 원자료가 필요하다. Macro News는 연초 이전에 발표한 연간 예정표를 사용하며 연중 연기·취소·셧다운을 반영한 실제 발표와 다를 수 있다. 휴장일에 잡힌 발표는 다음 거래 세션에 반영했다.
+4. Da et al. The public ARA author series ends in December 2019, and its last observation maps to January 2, 2020. The U.S. market return adds the risk-free rate to French's CRSP-based market excess return, in percent. AIA requires separate Bloomberg data. Macro News uses annual schedules published before the year. In-year postponements, cancellations, and shutdowns can affect actual release dates. A scheduled release on a market holiday maps to the next trading session in this earlier calendar feature.
 https://sites.google.com/site/linpengbaruch/data
 
-5. Huh 외. Goyal 공개 파일의 월·분기·연간 22계열을 논문 표 1의 빈도에 맞췄다. 1월 월간 값은 3월 1일, 1분기 값은 7월 1일, 2023년 연간 값은 2025년 1월 1일부터 적용하는 보수적 규칙이다. 다음 원빈도 관측이 비면 그 이전 값을 계속 이월하지 않았다. 9개 변수의 예측 평균과 표준편차는 논문 표 2의 ARIMAX 차수와 외생변수를 고정한 독립 추정치다. 1954년 이후 사용 가능한 이력부터 시작해 연초 이전에 알려진 자료로 연 1회 확장 표본 재추정했다. 월별 또는 분기별 실제 관측이 들어올 때 예측을 갱신했고, 잔차 분산에는 GARCH(1,1)을 썼다. μ와 σ는 다음 원빈도 관측의 예측 평균·표준편차이며 주가수익률 예측값이 아니다. 방법과 변수 선정은 사후 출판 논문에 근거하므로 이전 기간의 모의 성과에 해석상 제약이 있다.
+5. Huh et al. The frequencies of 22 monthly, quarterly, and annual Goyal series follow Table 1. The availability convention applies a January observation from March 1, a first-quarter observation from July 1, and a 2023 annual observation from January 1, 2025. A missing next observation ends the carry-forward interval. For nine variables, forecasts of the mean and standard deviation use the ARIMAX orders and exogenous variables in Table 2. Fits use available data from 1954 onward and an annual expanding re-estimation with information known before the year. Forecasts update as monthly or quarterly observations arrive. A GARCH(1,1) controls the residual variance. The mean and standard deviation refer to the next observation at the original variable frequency. The specifications and variable selection draw on the later publication, which limits the interpretation of earlier-period simulations.
 https://doi.org/10.1371/journal.pone.0341578
 https://github.com/Swon-Jeong-finance/ERP_forward_looking
 
-검증
-원본 네 열과 저장 후 다시 읽은 네 열의 전체 값이 일치한다. 중복 날짜와 무한값은 0개다. 변수사전의 126개 관측일수와 정례 발표일 관측일수를 데이터에서 대조했다. SPY 5일 수익률, 전일 VIX, 실제 옵션 집계 시차, GARCH 표준편차의 양수 여부, 월·분기 계열 만료일과 미공개 의사록 소급 여부를 점검했다. 기본 CSV의 SHA-256은 ed0f730f1f8f91c4147b82f20716009019077e871075b56d469c0c289faa355e이다.
+Validation
+
+The original four fields matched after reloading the exported data. Checks covered duplicate dates, infinite values, observations and meeting counts for 126 feature definitions, five-session SPY returns, prior-session VIX, option timing, positive GARCH standard deviations, expiration of monthly and quarterly data, and publication dates of FOMC minutes. The original four-column CSV has SHA-256 ed0f730f1f8f91c4147b82f20716009019077e871075b56d469c0c289faa355e.

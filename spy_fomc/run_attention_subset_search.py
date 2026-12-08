@@ -6,8 +6,10 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 import time
 from types import SimpleNamespace
+from zipfile import BadZipFile
 
 import numpy as np
 
@@ -53,17 +55,30 @@ def masked_window(inputs, mask):
     return result
 
 
+def valid_cache(path, mask, seeds, evaluation_size, epochs):
+    try:
+        with np.load(path) as saved:
+            forecasts = saved["forecasts"]
+            best_epochs = saved["best_epochs"]
+            return (saved["mask"].item() == mask and np.array_equal(saved["seeds"], seeds)
+                    and forecasts.shape == (len(seeds), evaluation_size) and np.isfinite(forecasts).all()
+                    and best_epochs.shape == (len(seeds),) and np.issubdtype(best_epochs.dtype, np.integer)
+                    and ((best_epochs >= 1) & (best_epochs <= epochs)).all())
+    except (OSError, ValueError, TypeError, EOFError, KeyError, BadZipFile):
+        return False
+
+
 def fit_mask(job):
     stage, mask, output, epochs, threads = job
     destination = output / "cache" / f"{stage}-{mask:03d}.npz"
-    if destination.is_file():
-        return mask, True
-
     inputs = CURRENT
     release_validation = inputs.validation[inputs.release[inputs.validation]]
     evaluation = (inputs.validation if stage == "screen" else
                   np.concatenate((inputs.validation, inputs.test)))
     seeds = (SCREEN_SEED,) if stage == "screen" else SEEDS
+    if destination.is_file() and valid_cache(destination, mask, seeds, len(evaluation), epochs):
+        return mask, True
+
     settings = SimpleNamespace(epochs=epochs, patience=epochs if stage == "screen" else 4, threads=threads)
     name = str(mask)
     predictions, fits = fit_attention(
@@ -73,11 +88,15 @@ def fit_mask(job):
     values = np.stack([predictions[name][seed] for seed in seeds])
     if not np.isfinite(values).all():
         raise ValueError(f"Non-finite predictions for mask {mask}.")
-    pending = destination.with_suffix(".tmp")
-    with pending.open("wb") as file:
-        np.savez(file, mask=mask, seeds=seeds, forecasts=values,
-                 best_epochs=[record["best_epoch"] for record in fits["fits"]])
-    pending.replace(destination)
+    pending = NamedTemporaryFile(dir=destination.parent, suffix=".tmp", delete=False)
+    temporary_path = Path(pending.name)
+    try:
+        with pending:
+            np.savez(pending, mask=mask, seeds=seeds, forecasts=values,
+                     best_epochs=[record["best_epoch"] for record in fits["fits"]])
+        temporary_path.replace(destination)
+    finally:
+        temporary_path.unlink(missing_ok=True)
     return mask, False
 
 

@@ -20,7 +20,24 @@ EARLY_MODELS = {
 }
 
 
-def read_forecasts(path, field, groups):
+def comparison_settings(common_run, subset_run):
+    common = json.loads((common_run / "experiment.json").read_text(encoding="utf-8"))
+    subset = json.loads((subset_run / "experiment.json").read_text(encoding="utf-8"))
+    if common["source_sha256"] != subset["source_sha256"]["spy_macro_event_panel.csv"]:
+        raise ValueError("The two runs used different macro event panel files.")
+    if (common["lookback"], common["train_end"], common["validation_end"], common["release_blocks"]) != (
+        subset["lookback"], subset["training_end"], subset["validation_end"], subset["bit_order"],
+    ):
+        raise ValueError("The two runs used different lookbacks, date cutoffs, or release groups.")
+    common_seeds = {str(fit["seed"]) for fit in common["attention"]["fits"]
+                    if fit["feature_set"] == "all_releases"}
+    subset_seeds = {str(seed) for seed in subset["refine_seeds"]}
+    if not common_seeds or common_seeds != subset_seeds:
+        raise ValueError("The two runs used different attention seeds.")
+    return str(subset["selected_subset_mask"]), common_seeds
+
+
+def read_forecasts(path, field, groups, attention_seeds):
     matched = defaultdict(dict)
     actuals = {}
     with path.open(encoding="utf-8-sig", newline="") as handle:
@@ -34,6 +51,12 @@ def read_forecasts(path, field, groups):
                 raise ValueError(f"Duplicate forecast or inconsistent actual for {key} on {dates}.")
             matched[key][dates] = float(row["prediction_pct"])
 
+    expected = {(group, model, seed) for group in groups for model in ("ols", "lightgbm", "attention")
+                for seed in (attention_seeds if model == "attention" else ("",))}
+    if matched.keys() != expected:
+        missing = sorted(expected - matched.keys())
+        unexpected = sorted(matched.keys() - expected)
+        raise ValueError(f"Unexpected model or seed coverage in {path}. Missing {missing}, unexpected {unexpected}.")
     dates = sorted(actuals)
     if not dates or len({target for target, _ in dates}) != len(dates):
         raise ValueError(f"No unique test announcement dates in {path}.")
@@ -112,10 +135,12 @@ def main():
     parser.add_argument("--early-predictions", type=Path, help="Optional fixed test archive for the initial FOMC comparison.")
     args = parser.parse_args()
 
-    selected = str(json.loads((args.subset_run / "experiment.json").read_text())["selected_subset_mask"])
-    dates, actual, common = read_forecasts(args.common_run / "predictions.csv", "feature_set", {"all_releases"})
+    selected, attention_seeds = comparison_settings(args.common_run, args.subset_run)
+    dates, actual, common = read_forecasts(
+        args.common_run / "predictions.csv", "feature_set", {"all_releases"}, attention_seeds,
+    )
     subset_dates, subset_actual, subset = read_forecasts(
-        args.subset_run / "test_predictions.csv", "mask", {selected, "0"},
+        args.subset_run / "test_predictions.csv", "mask", {selected, "0"}, attention_seeds,
     )
     if dates != subset_dates or not np.array_equal(actual, subset_actual):
         raise ValueError("The two runs did not use the same test dates and actual returns.")

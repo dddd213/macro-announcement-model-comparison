@@ -17,13 +17,14 @@ from run_model_comparison import (
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data-dir", type=Path, default=ROOT / "data")
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args()
     output = args.output_dir
     output.mkdir(parents=True, exist_ok=True)
     if any(file.name != "training.log" for file in output.iterdir()):
         raise FileExistsError(f"Use a fresh result directory: {output}")
-    data, market, blocks = read_release_panel(ROOT / "data", LOOKBACK, TRAIN_END, VALIDATION_END)
+    data, market, blocks = read_release_panel(args.data_dir, LOOKBACK, TRAIN_END, VALIDATION_END)
     full_windows, names, _ = feature_windows(data, market, blocks)
     full = full_windows["all_releases"]
     del full_windows

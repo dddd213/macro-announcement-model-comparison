@@ -1,42 +1,47 @@
-﻿실험 결과 | 시간축·변수축 10헤드 어텐션
+Ten-Head Attention Across Time and Features
 
-2021-01-04~2026-09-16 | 매일 다음 거래일 종가 간 로그수익률 예측 | 모델당 세 개의 초기값
-2020년 검증에서 공동 초기 학습 횟수는 6회였다. 미리 정한 후보 1~6회 중 상한이다.
+Results
 
-모형 | 전체 1,432일 MSE | 정례 발표 후 45회 MSE
-past_mean_daily | 1.100503 | 1.504133
-ols_spy_20days | 1.170101 | 1.456252
-ridge_with_bp | 1.507704 | 2.050129
-graph_ten_mean | 1.371237 | 1.813754
-no_direct_fomc59_ensemble | 1.105149 | 1.479427
-full61_ensemble | 1.105048 | 1.483294
+The evaluation covers 1,432 target sessions from January 4, 2021, through September 16, 2026. Each model uses three initial seeds. The shared initial fit lasted six epochs, the upper bound of the one-to-six epoch grid evaluated on 2020 data.
 
-직접 FOMC 입력 두 열의 차이 (61열 MSE − 59열 MSE)
-all | 차이 -0.000101 | 95% 이동블록 구간 [-0.000654, +0.000466]
-fomc_next_close | 차이 +0.003867 | 95% 이동블록 구간 [-0.001515, +0.012738]
+Model                         Full sample MSE   45 regular FOMC sessions MSE
+past_mean_daily                      1.100503                        1.504133
+ols_spy_20days                        1.170101                        1.456252
+ridge_with_bp                        1.507704                        2.050129
+graph_ten_mean                       1.371237                        1.813754
+no_direct_fomc59_ensemble            1.105149                        1.479427
+full61_ensemble                      1.105048                        1.483294
 
+MSE difference for the two direct FOMC inputs (61 features minus 59)
+Full sample       -0.000101   95% moving-block interval [-0.000654, +0.000466]
+Regular FOMC      +0.003867   95% moving-block interval [-0.001515, +0.012738]
 
-SPY 다음 거래일 로그수익률 예측 | 시간축·변수축 어텐션
+Question and architecture
 
-연구 질문
-시장 변수마다 최근 40거래일의 정보를 시간축 어텐션으로 요약하고, 변수 사이의 관계를 다시 어텐션으로 학습했다. FOMC 발표 여부와 실제 목표금리 변화폭을 직접 입력할 때 예측이 개선되는지 비교했다. 예측은 미국 시장의 당일 종가가 확정된 뒤 생성한다. 목표는 100 × ln(다음 거래일 SPY 조정 종가 ÷ 오늘 SPY 조정 종가)이다. MSE는 (%포인트)², MAE는 %포인트이며 낮을수록 좋다.
+The experiment asks whether supplying the FOMC flag and actual policy-rate change improves the two-axis attention model. Each forecast starts after the U.S. market close and targets 100 times the log of next-session adjusted SPY close divided by current adjusted close. MSE is in squared percentage points. MAE is in percentage points.
 
-두 단계의 신경망
-시간축에는 40거래일 × 61개 변수의 값이 들어간다. 변수별로 마지막 관측값을 쿼리로 사용해 그날과 앞선 39거래일을 참고한다. 날짜의 순서는 학습 가능한 시차별 키·값 임베딩으로 표현한다. 시간축 어텐션의 가중치는 모든 변수에 공유한다. 10개 헤드의 출력을 모아 40차원으로 변환하고 변수 식별 임베딩과 당일 값의 잔차 연결을 더해 정규화한다.
-변수축에는 각 변수의 40차원 토큰이 들어간다. 10개 헤드에서 각 변수가 모든 변수에 부여하는 가중치를 계산할 수 있다. 마지막 선형층은 SPY 일간 로그수익률 토큰에서 다음 날 수익률 하나를 출력한다. 변수축 어텐션 후 잔차 연결과 층 정규화를 쓰고, 폭 64의 GELU 은닉층과 드롭아웃 0.1을 사용했다. 헤드당 벡터 폭은 두 축 모두 4다. 시간축과 변수축 가중치는 별도로 학습한다.
-변수축이 한 층이고 출력으로 선택한 토큰이 하나이므로 학습 때는 예측에 영향을 주는 SPY 쿼리 행만 계산했다. 모든 다른 변수는 키와 값으로 참여한다. 전체 변수 × 변수 행렬을 계산했을 때와 예측값 및 두 층의 기울기가 일치함을 확인했다. 발표일 가중치는 평가 모드에서 전체 행렬을 실제로 계산해 추출했다.
+Time attention receives 40 sessions by 61 input features. Each feature's last observation queries the current and previous 39 observations. Learned lag embeddings for keys and values encode the order. The ten heads share weights across features. Their outputs project to 40 dimensions, add a feature identity embedding and an input residual, and are normalized.
 
-자료 및 비교 조건
-기본 60열 파일은 날짜와 59개 수치 열을 포함한다. 61변수 모형은 59열 모두, 해당 거래일 종가까지의 SPY 누적 일간 로그수익률 평균, FOMC 실제 목표금리 변화폭을 사용한다. 평균은 첫 거래일 종가 이후 관측된 일간 로그수익률의 산술평균이다. 첫날에는 이력이 없으므로 해당 날짜가 들어가는 첫 40일 창 하나는 제외했다. 실제 변화폭은 25bp 단위로 표현했다. 동결과 비발표일은 별도의 정례 발표일 표지로 구분한다. 59변수 모형에서는 정례 발표일 표지와 실제 변화폭 두 열을 제거했다. 두 모형은 모두 과거 평균을 입력으로 사용한다. 거시 발표 예정 일정 등 간접적으로 FOMC와 관련될 수 있는 계열은 양쪽에 공통으로 포함했다. 원 데이터의 사후 개정 가능성은 이전 실험과 같다.
-SPY 가격 수준에 로그를 취했다. 연속값은 해당 학습 구간의 평균·표준편차로 변환해 ±8 범위로 제한했다. 학습 표본에서 0과 1로만 관찰된 열과 25bp 단위 변화폭은 원 단위를 유지한다. 2020년 검증용 표준화는 2019년 말까지의 학습 입력에서 계산하고, 2021년 이후 평가용 표준화는 2020년 말까지의 초기 학습 입력에서 다시 계산한 후 고정했다.
+The second attention layer operates on the feature tokens. Its ten heads use separate parameters from time attention, and a linear readout on the daily SPY return token predicts the next return. This layer has a residual, layer normalization, a width-64 GELU feed-forward layer, and dropout of 0.1. Both axes use a head dimension of four. Training evaluates only the SPY query row because it determines the scalar output, while other features still enter as keys and values. A check of the full matrix gave the same predictions and gradients for both layers. The archived weights use the full matrix in evaluation mode.
 
-학습과 검증
-2016~2019년의 예측 사례 965개로 학습하고 2020년의 253개를 검증에 사용했다. 미리 정한 1~6회 학습 중 두 모형의 검증 MSE 평균이 가장 작은 횟수를 공통 채택했다. 2026을 선택용 초기화 시드로 썼다. 이 횟수로 2016~2020년의 전체 1,218개 사례에서 각 모형을 다시 학습했다. 초기화 시드 2026·2027·2028을 두 모형에 똑같이 적용했다. 배치 크기는 32, AdamW 학습률은 초기 0.0006, 가중치 감쇠는 0.01, 기울기 노름 상한은 1이다.
-2021년 1월 4일~2026년 9월 16일 1,432개 목표 거래일에서 순차 예측했다. 매 40거래일이 지나면 그때까지 정답이 공개된 새 40개 사례와, 그보다 오래된 이력에서 무작위로 비복원 추출한 120개 사례를 한 번 학습했다. 같은 시드에서는 제외 모형과 전체 모형의 사례 순서·추출이 같다. 갱신 학습률은 0.00015다. 모든 과거 사례를 매번 처음부터 다시 적합하는 방법과는 갱신 비용과 예측값이 다를 수 있다. 시장 데이터에 정례 발표일 다음 종가가 있는 45회도 별도로 평가했다. 2026년 9월 16일 발표의 다음 종가는 파일에 없다.
-모형 선택을 위해 탐색한 변수는 초기 학습 횟수다. 개별 시드나 가중치 조합을 평가 구간에서 고르지 않았다. 대표 성능은 미리 정한 세 시드의 일별 예측을 같은 비중으로 평균한 뒤 산출했고, 개별 시드의 MSE·MAE도 제공한다. 일별 기준모형 예측은 같은 프로젝트의 기존 표본외 파일을 사용해 목표 날짜, 종가 간 실제 수익률 및 과거 평균을 재대조했다. 이미 앞선 모델들을 비교한 기간을 재사용했으므로 결과는 탐색적으로 해석한다.
-전체 표본의 오차 차이에는 40거래일, 발표 직후 표본에는 연속 4회 회의를 한 블록으로 둔 이동블록 재표집을 3,000번 적용했다. 차이는 61변수 모형의 제곱오차에서 비교 모형의 제곱오차를 뺀 값이다. 구간은 짝지은 차이 평균의 2.5%와 97.5% 분위수다.
+Inputs and scaling
 
-파일
-out_of_sample_errors.csv에는 전체( all )와 발표일 종가~다음 종가( fomc_next_close )의 MSE·MAE가 있다. full61과 no_direct_fomc59는 각각 전체 모형과 FOMC 직접 입력 두 열을 뺀 모형이다. ensemble은 세 시드 예측 평균, 숫자 접미사는 개별 시드다. past_mean_daily는 당일까지의 평균, ols_spy_20days는 최근 SPY 일간수익률 20개를 쓰는 OLS, ridge_with_bp는 시장 변수와 회의별 금리 특성을 쓰는 Ridge, graph_ten_mean은 과거 평균을 입력으로 사용한 기존 10헤드 FOMC 이벤트 그래프다.
-daily_predictions.csv에는 각 예측의 생성일(origin)과 목표일(target)이 있다. error_differences.csv는 짝지은 비교다. validation_2020.csv, input_scaling.csv, forecast_windows.csv로 학습 설정과 날짜를 점검할 수 있다. announcement_day_feature_attention.csv는 대표 시드 2026의 SPY 토큰이 각 변수에 부여한 가중치다. announcement_day_spy_temporal_attention.csv는 같은 시드에서 SPY 일간수익률 변수가 과거 40일에 부여한 가중치다. lag_0은 당일이다. 헤드별 행의 가중치 합은 1이다. 가중치는 인과효과 또는 수익률 변화량으로 해석할 수 없다.
-run.py는 재현 코드다. Python 3.12, PyTorch 2.2.2 CPU, NumPy 1.26.4에서 실행했다. 입력 인수는 완전관측 60열 CSV, 회의별 fomc_event_macro.csv, 기존 fomc_multihead_historical_mean/daily_predictions.csv, 출력 폴더 순서다. .pt는 마지막 40거래일 구간의 예측에 사용된 각 모형의 가중치다. 재사용 시 동일한 열 순서와 input_scaling.csv의 변환을 적용해야 한다.
+The 61-feature model uses the 59 numeric columns of the complete-observation table, the expanding mean of SPY log returns through the forecast close, and the actual FOMC target-rate change. The first window is omitted because the expanding mean is unavailable on the first date. Rates use 25-basis-point units. The FOMC flag distinguishes a meeting with zero change from a non-meeting. The 59-feature model removes the flag and the rate change. Both include the expanding mean and indirect measures such as scheduled macro events. Historical data may contain later revisions.
+
+SPY prices are log-transformed. Continuous features are standardized on the training sample and clipped to [-8, 8]. Columns observed as binary in training and the rate change retain their units. Scaling for the 2020 validation is fit through 2019. Scaling for the 2021-onward evaluation is fit through 2020 and then held fixed.
+
+Training and evaluation
+
+The 2020 validation uses 253 examples after training on 965 examples from 2016–2019. Using seed 2026, the mean validation MSE across the two variants selects the same initial epoch count. Both models are then fit on all 1,218 initial examples through 2020, using seeds 2026, 2027, and 2028. The batch size is 32. AdamW uses an initial learning rate of 0.0006, weight decay of 0.01, and a gradient norm cap of 1.
+
+The walk-forward evaluation updates once every 40 sessions with the 40 newly realized examples and 120 earlier examples sampled without replacement. The update learning rate is 0.00015. Training order and sample selection are paired by seed across variants. The 45 announcement forecasts have a next-session close in the data. The September 16, 2026 announcement has no subsequent close in the file.
+
+Reported ensemble losses use the equally averaged daily predictions from the three preset seeds, and individual seed losses are also recorded. The earlier controls were matched on target dates, realized returns, and historical-mean predictions. The comparison revisits the same test period as the earlier experiments and is exploratory. Paired MSE differences use 3,000 moving-block resamples, with 40 trading sessions for the full sample and four consecutive meetings for the FOMC sample. The intervals use the 2.5th and 97.5th percentiles.
+
+Outputs and reproduction
+
+out_of_sample_errors.csv contains MSE and MAE for all and fomc_next_close. full61 and no_direct_fomc59 identify the two inputs. ensemble denotes the averaged predictions, and a numeric suffix denotes a single seed. Baselines include the daily expanding mean, 20-session SPY OLS, Ridge with meeting rate inputs, and the ten-head FOMC graph with the historical mean.
+
+daily_predictions.csv lists origin and target. error_differences.csv stores the paired comparisons. validation_2020.csv, input_scaling.csv, and forecast_windows.csv record fit settings and dates. announcement_day_feature_attention.csv gives the SPY query's feature weights for seed 2026. announcement_day_spy_temporal_attention.csv gives the same seed's weights over the 40 time steps of the SPY return input. lag_0 is the current session, and weights sum to one within each head.
+
+Run run.py with the 60-column daily CSV, fomc_event_macro.csv, fomc_multihead_historical_mean/daily_predictions.csv, and a fresh output directory. The original environment used Python 3.12, PyTorch 2.2.2 on CPU, and NumPy 1.26.4. Each .pt checkpoint is from the final 40-session block. Reuse it with the same column order and input_scaling.csv.
