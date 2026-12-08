@@ -1,31 +1,43 @@
-# FOMC와 거시 발표 정보로 SPY 수익률 예측
+# Comparing Models for Next-Day SPY Return Forecasting
 
-미국 장 마감까지 관측한 시장 변수와 발표 정보를 이용해 다음 거래일 SPY 조정 종가까지의 로그수익률을 예측했다. 2016년 1월 4일~2026년 9월 16일의 2,691거래일을 분석했다. FOMC 정례회의에서 시작해 거시 발표를 추가하고, 최근 20거래일의 공통 입력을 OLS, LightGBM, Conv1D·Transformer에 제공했다.
+**How do OLS, LightGBM, and Conv1D–Transformer compare when they receive the same market and macroeconomic information?** The project compares all three models using identical 20-session input windows and the same evaluation dates. A secondary question is whether adding Federal Open Market Committee (FOMC) and other macroeconomic release information improves forecasts over market data alone.
 
-## 주요 결과
+## Study design
 
-시험 구간의 전체 427거래일 중 통합 발표일 116개의 RMSE(%p)다. 어텐션의 RMSE는 세 시드에서 각각 계산한 뒤 평균했다. [공통 입력 비교](results/common_inputs.csv) · [선택 조합의 시험 결과](results/selected_test.csv)
+Each forecast starts at the U.S. market close and targets the SPY log return through the next trading day's adjusted close. The source data cover 2,691 U.S. trading sessions from January 4, 2016, through September 16, 2026. Models were trained through 2022, validated on 2023–2024, and tested on 427 target dates from January 2025 through September 2026. Of those forecasts, 116 started on a session with at least one tracked announcement.
 
-| 입력 | OLS | LightGBM | Conv1D·Transformer |
+Each model used the same six market variables. The release inputs included regular FOMC policy surprises and first-published macroeconomic figures. A validation search across 256 combinations selected unemployment, industrial production, and retail sales for the focused comparison. [Common-input settings](results/common_setup.json) · [Subset search settings](results/subset_setup.json)
+
+## Test results
+
+The table reports RMSE in percentage points for the same 116 announcement sessions. The Conv1D–Transformer column averages RMSE across three training seeds. [Common-input results](results/common_inputs.csv) · [Selected-subset results](results/selected_test.csv)
+
+| Inputs | OLS | LightGBM | Conv1D–Transformer |
 | --- | ---: | ---: | ---: |
-| 시장 변수만 | 0.8978 | 0.8392 | 0.8223 |
-| 20일의 발표 여부와 값 추가 | 1.0208 | 0.8436 | 0.8234 |
-| 실업률·산업생산·소매판매 추가 | 0.9650 | 0.8436 | 0.8308 |
+| Market variables only | 0.8978 | 0.8392 | **0.8223** |
+| Market variables and announcement indicators over 20 sessions | 1.0091 | 0.8396 | **0.8330** |
+| Market variables and current-session announcements and values | 0.9171 | 0.8438 | **0.8307** |
+| Market variables and all announcements and values over 20 sessions | 1.0208 | 0.8436 | **0.8234** |
+| Market variables and the validation-selected releases | 0.9650 | 0.8436 | **0.8308** |
 
-8개 발표 정보 묶음의 256개 조합을 탐색한 뒤, 2023~2024년 검증에서 실업률·산업생산·소매판매 조합을 골랐다. 해당 조합에서 LightGBM과 어텐션의 시험 RMSE는 OLS보다 낮았다. 어텐션에 발표 정보를 추가했을 때 같은 구조의 시장 기준선 대비 시험 RMSE는 0.0085%p 높았고, 짝지은 95% 구간은 [−0.0081, +0.0248]%p였다. 초기 시험의 정례 FOMC 13회 비교에서도 개선 근거를 확보하지 못했다. 2025년 이후 시험 구간은 앞선 실험에서도 사용했으므로 결과는 탐색적으로 해석한다. [짝지은 검정](results/paired_tests.csv) · [연구 흐름과 중간 결과](SPY_FOMC_데이터셋/docs/FOMC_연구_정리.md)
+## Conclusion
 
-## 저장소 구성
+**LightGBM and Conv1D–Transformer both had lower test RMSE than OLS on announcement sessions when all three models received the same release inputs.** This held for both the full release history and the validation-selected subset. With the selected subset, the Bonferroni-adjusted p-values against OLS were 0.0342 for LightGBM and 0.0123 for Conv1D–Transformer. Conv1D–Transformer had the lowest observed RMSE, and its paired difference from LightGBM was inconclusive. [Paired RMSE comparisons](results/paired_tests.csv)
 
-| 위치 | 내용 |
+Adding the validation-selected releases to Conv1D–Transformer raised its test RMSE from 0.8223 to 0.8308 percentage points. The paired 95% interval for the difference spanned −0.0081 to +0.0248 percentage points. The earlier comparison on 13 regular FOMC sessions was also inconclusive. The test period had already been used in earlier experiments, so the findings remain exploratory. [Earlier experiments in Korean](SPY_FOMC_데이터셋/docs/FOMC_연구_정리.md)
+
+## Repository layout
+
+| Location | Contents |
 | --- | --- |
-| [SPY_FOMC_데이터셋](SPY_FOMC_데이터셋) | 데이터 전처리, 모형 학습, 조합 탐색, 검정 코드 |
-| [results](results) | 주요 실험의 집계 결과와 설정 |
-| [금리변화폭 그래프](FOMC_금리변화폭_그래프_예비실험), [10헤드 과거평균](FOMC_10헤드_과거평균_실험), [발표일 잔차 어텐션](FOMC_발표일_잔차어텐션_실험) | 실제 목표금리 변경폭과 발표일 잔차 보정 예비실험 |
-| [시간축·변수축 10헤드](SPY_시간축_변수축_10헤드_실험), [과거평균 제외](SPY_시간축_변수축_10헤드_과거평균제외), [MP1·OIS 야간·장중](SPY_FOMC_MP1_OIS_야간장중_실험) | 어텐션 구조와 입력 비교, 야간·장중 수익률 분해 |
+| [Modeling and data pipeline](SPY_FOMC_데이터셋) | Data preparation, model training, release subset search, and paired tests |
+| [Results](results) | Summary tables and experiment settings |
+| [Rate-change graph](FOMC_금리변화폭_그래프_예비실험), [Ten-head model with historical mean](FOMC_10헤드_과거평균_실험), [Announcement-day residual attention](FOMC_발표일_잔차어텐션_실험) | Preliminary FOMC model comparisons |
+| [Time and feature attention](SPY_시간축_변수축_10헤드_실험), [Historical mean ablation](SPY_시간축_변수축_10헤드_과거평균제외), [MP1 and OIS return decomposition](SPY_FOMC_MP1_OIS_야간장중_실험) | Attention architecture comparisons and overnight and intraday return experiments |
 
-## 재현
+## Reproduction
 
-Python 3.12 환경을 만든 뒤, 보관한 입력 CSV 세 개를 [데이터 안내](SPY_FOMC_데이터셋/data/README.md)에 따라 `SPY_FOMC_데이터셋/data/`에 둔다. 집계 결과는 저장소에서 바로 확인할 수 있다. 공급자 시세가 포함된 입력과 일별 예측은 로컬 보관본을 사용한다.
+Run the commands below from the repository root with Python 3.12. Place the three archived input CSVs in `SPY_FOMC_데이터셋/data/`. The local archive contains the vendor price inputs and daily predictions. The repository includes the aggregate results. [Input files and sources](SPY_FOMC_데이터셋/data/README.md)
 
 ```sh
 python3.12 -m venv .venv
@@ -39,6 +51,6 @@ python run_model_significance.py \
   runs/reproduction-common runs/reproduction-subsets runs/reproduction-paired-tests.csv
 ```
 
-macOS에서 LightGBM을 실행하려면 OpenMP 런타임이 필요할 수 있다. [LightGBM 설치 안내](https://lightgbm.readthedocs.io/en/stable/Installation-Guide.html)
+On macOS, LightGBM may require an OpenMP runtime. [LightGBM installation guide](https://lightgbm.readthedocs.io/en/stable/Installation-Guide.html)
 
-초기 FOMC 시험의 검정을 다시 계산하려면 `run_model_significance.py`에 `--early-predictions`와 해당 실행의 `fixed_predictions.csv` 경로를 추가한다. [이전 실험의 실행 방법](SPY_FOMC_데이터셋/README.md)
+To reproduce the paired tests for the earlier FOMC comparison, pass `--early-predictions` to `run_model_significance.py` with the path to that run's `fixed_predictions.csv`. [Earlier experiment instructions](SPY_FOMC_데이터셋/README.md)
