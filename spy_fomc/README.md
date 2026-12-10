@@ -15,6 +15,29 @@ Run `run_model_comparison.py` for the four input conditions and `run_attention_s
 
 `comparison.csv` reports RMSE, MAE, Rank IC, and out-of-sample R² for `release`, `non_release`, and `all`, as well as release-specific subsets. On announcement days the report also splits actual return magnitudes below and at or above one percentage point. `predictions.csv` stores date-level forecasts and `experiment.json` records input definitions and fit settings.
 
+## Optuna tuning for LightGBM
+
+From the repository root, run the follow-up with the same three input snapshots and the environment used for the matched comparison. Set `--data-dir` to the archive's data directory if you keep it outside the repository.
+
+```sh
+python spy_fomc/run_optuna_lightgbm.py --output-dir runs/optuna-lightgbm
+```
+
+The experiment adapts the chronological Optuna searches used in stock prediction by Zhao et al. and in next-session index return regression by Malla et al. It uses five expanding validation folds within the original training period through 2022. Each fold fits scaling and drops constant features using its own training history. The training labels resolve before the first forecast in that fold. Optuna's TPE sampler runs 60 trials per input condition, starting with the fixed settings from the matched comparison. It varies learning rate, tree depth, boosting rounds, leaf count, minimum leaf size, feature sampling, and L2 regularization. It selects the settings with the lowest pooled announcement-day RMSE across folds. [Zhao et al., IEEE Access (2023)](https://doi.org/10.1109/ACCESS.2023.3318478) · [Malla et al., arXiv (2026), §4](https://arxiv.org/html/2601.08896#S4)
+
+Both LightGBM versions fit the same data through 2022 with squared error. The script reports both on the original 2023–2024 validation dates and the previously examined 2025–2026 test dates. It writes the matched predictions and scores, all trial and fold scores in `trials.csv`, and paired block-bootstrap intervals adjusted across the four input conditions in `paired_rmse.csv`. `experiment.json` records the input hashes, fold boundaries, and selected settings. On macOS, this command may need the OpenMP library path described below for the earlier LightGBM experiment.
+
+## Equal-weight ensemble
+
+The ensemble applies the equal-weight forecast combination in Krauss et al. to the two regression models. For each forecast date and input condition, it averages the Conv1D–Transformer predictions across three seeds, then gives that average and Optuna LightGBM a weight of one half each. It uses the saved base-model forecasts on the original validation and test dates. [Krauss et al., European Journal of Operational Research (2017)](https://doi.org/10.1016/j.ejor.2016.10.031)
+
+```sh
+python spy_fomc/run_equal_weight_ensemble.py runs/reproduction-common runs/optuna-lightgbm \
+  --output-dir runs/equal-weight-ensemble
+```
+
+Pass the directory of the archived common comparison in place of `runs/reproduction-common` to use the original Transformer predictions. The script matches forecast and target dates, actual returns, and release indicators across inputs. It writes `predictions.csv`, `comparison.csv`, and `paired_rmse.csv`. The latter compares the ensemble with both components on test announcement days and adjusts across eight comparisons. [Ensemble results](../results/README.md#equal-weight-ensemble-follow-up)
+
 ## Archived input files
 
 | File in `data/` | Rows × columns | Role |

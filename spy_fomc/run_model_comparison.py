@@ -26,9 +26,11 @@ SEEDS = (2026, 2027, 2028)
 ATTENTION = {"width": 16, "heads": 4, "embedding": 16, "dropout": 0.1}
 
 
-def feature_windows(data, market, blocks):
+def feature_windows(data, market, blocks, *, train=None):
     macros, names = release_matrix(blocks, (1 << len(blocks)) - 1, keep_dimensions=False)
-    train_stop = int(data.anchors[data.splits["train"][-1]]) + 1
+    if train is None:
+        train = data.splits["train"]
+    train_stop = int(data.anchors[train[-1]]) + 1
     scaled, scaling = standardize(np.column_stack((market, macros)), train_stop)
     windows = np.lib.stride_tricks.sliding_window_view(scaled, LOOKBACK, axis=0).swapaxes(1, 2)
     full = windows[data.anchors - LOOKBACK + 1].astype(np.float32)
@@ -45,6 +47,11 @@ def feature_windows(data, market, blocks):
         "current_release": current_release,
         "all_releases": full,
     }, (*MARKET_FEATURES, *names), scaling
+
+
+def tabular_designs(windows, train):
+    designs = {name: values.reshape(len(values), -1) for name, values in windows.items()}
+    return {name: matrix[:, np.ptp(matrix[train], axis=0) > 0] for name, matrix in designs.items()}
 
 
 def fit_trees_in_worker(directory: Path) -> None:
@@ -223,8 +230,7 @@ def main() -> None:
     if not len(validation_release):
         raise ValueError("The validation period has no macro-release forecasts.")
     target = data.returns[data.anchors]
-    designs = {name: values.reshape(len(target), -1) for name, values in windows.items()}
-    designs = {name: matrix[:, np.ptp(matrix[train], axis=0) > 0] for name, matrix in designs.items()}
+    designs = tabular_designs(windows, train)
     print(f"Output {output.resolve()}\nTrain {len(train)}, validation {len(validation)}, test {len(test)}",
           flush=True)
     ols = {name: {None: linear_prediction(np.column_stack((np.ones(len(target)), design)),

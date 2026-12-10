@@ -62,11 +62,13 @@ def make_designs(samples: Samples) -> dict[str, np.ndarray]:
 
 def tree_forecast(
     design: np.ndarray, target: np.ndarray, train_stop: int, indices: np.ndarray | list[int],
-    *, objective: str | None = None,
+    *, objective: str | None = None, overrides: dict | None = None, rounds: int = ROUNDS,
 ) -> np.ndarray:
     train = lgb.Dataset(design[:train_stop], label=target[:train_stop])
     parameters = PARAMETERS if objective is None else {**PARAMETERS, "objective": objective}
-    model = lgb.train(parameters, train, num_boost_round=ROUNDS)
+    if overrides:
+        parameters = {**parameters, **overrides}
+    model = lgb.train(parameters, train, num_boost_round=rounds)
     return model.predict(design[indices], num_threads=parameters["num_threads"])
 
 

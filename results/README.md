@@ -17,6 +17,32 @@ The test pairs models by forecast date and target date. It resamples the target-
 
 Each three-model comparison adjusts the interval tails and the two-sided percentile p-values with Bonferroni for the three pairs within that input condition. The `selected_vs_market` row is a single comparison of the attention model with and without the validation-selected releases. The adjustment covers the specified pairs within each condition. The test period was inspected during earlier experiments, so treat the estimates as exploratory. [Test implementation](../spy_fomc/run_model_significance.py)
 
+## Optuna LightGBM follow-up
+
+The tuning run used 60 trials for each input condition and five expanding folds drawn from the original training period. The same three input hashes matched the archived run, and the fixed LightGBM reproduced all 3,716 archived validation and test predictions. The table reports RMSE on the same 116 test announcement sessions, in percentage points. The intervals describe paired differences, tuned minus fixed, with Bonferroni adjustment across the four comparisons. [Reproduction and methods](../spy_fomc/README.md#optuna-tuning-for-lightgbm)
+
+| Inputs | Fixed LightGBM | Optuna LightGBM | Difference | Adjusted 95% interval |
+| --- | ---: | ---: | ---: | ---: |
+| Market only | 0.8392 | 0.8333 | −0.0059 | [−0.0281, +0.0162] |
+| Market and release flags | 0.8396 | 0.8399 | +0.0004 | [−0.0188, +0.0229] |
+| Market and current-session releases | 0.8438 | 0.8404 | −0.0034 | [−0.0268, +0.0200] |
+| Market and full release history | 0.8436 | 0.8360 | −0.0076 | [−0.0245, +0.0076] |
+
+Tuning lowered cross-validation RMSE in all four conditions and test RMSE in three. All paired test intervals included zero. The market-only condition had the lowest tuned LightGBM test RMSE. The archived Conv1D–Transformer had lower test RMSE in each matched input condition. The test dates had already been examined, so those rankings are exploratory. [Archived comparison](common_inputs.csv)
+
+## Equal-weight ensemble follow-up
+
+Each ensemble forecast averaged Optuna LightGBM and the three-seed mean forecast from Conv1D–Transformer with fixed 50:50 weights. The table reports RMSE in percentage points on the same 116 test announcement sessions. The Transformer column scores the mean forecast per date. The earlier tables average three seed-level RMSEs. [Reproduction and methods](../spy_fomc/README.md#equal-weight-ensemble)
+
+| Inputs | Optuna LightGBM | Conv1D–Transformer | 50:50 ensemble |
+| --- | ---: | ---: | ---: |
+| Market only | 0.8333 | 0.8204 | 0.8239 |
+| Market and release flags | 0.8399 | 0.8269 | 0.8289 |
+| Market and current-session releases | 0.8404 | 0.8268 | 0.8288 |
+| Market and full release history | 0.8360 | 0.8189 | 0.8232 |
+
+Conv1D–Transformer had the lowest announcement-day RMSE in all four feature conditions on both validation and test. The ensemble had lower announcement-day RMSE than Optuna LightGBM in all four test conditions. The eight adjusted paired 95% intervals for the ensemble versus its components included zero. Across all 427 test sessions with full release history, the ensemble RMSE was 1.0676 percentage points and the Transformer RMSE was 1.0682. The test dates had already been examined.
+
 ## Earlier experiments
 
 - The initial regular FOMC comparisons used [attention and LightGBM](early_fomc.csv), [OLS and WLS](ols_wls_baselines.csv), and [Ridge with residual correction](ridge_shocks.csv). [OLS/WLS baseline code](../spy_fomc/compare_baselines.py)
